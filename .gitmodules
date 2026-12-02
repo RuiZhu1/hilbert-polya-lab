@@ -1,0 +1,6 @@
+[submodule "sources/grh-lean"]
+	path = sources/grh-lean
+	url = https://github.com/lsernau/grh-lean.git
+[submodule "sources/riemann-rev"]
+	path = sources/riemann-rev
+	url = https://github.com/nasqret/riemann-rev.git

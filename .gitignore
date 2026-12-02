@@ -1,0 +1,33 @@
+# Lean 4 build cache (~7.3 GB precompiled Mathlib oleans)
+lean/.lake/
+*.olean
+*.ilean
+*.trace
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# LaTeX build intermediates (keep main.tex, references.bib, main.bbl, and main.pdf)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.blg
+paper/*Notes.bib
+paper/*.Spl
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db
+*.swp
+*~

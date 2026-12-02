@@ -1,0 +1,48 @@
+import HilbertPolya.Statements
+import HilbertPolya.VonMangoldtLimit
+import HilbertPolya.HermiteBiehlerPositivity
+import HilbertPolya.ReversePositivity
+
+/-!
+# Zero-Axiom-Pollution Audit (`AxiomCheck.lean`)
+
+Verifies that all formalized Phase 2 and Phase 3 theorems depend exclusively on
+Lean 4's three standard foundational axioms `[propext, Classical.choice, Quot.sound]`,
+with zero `sorryAx` or custom axioms.
+-/
+
+#print axioms HilbertPolya.Statements.RiemannZetaZerosOnLine
+#print axioms HilbertPolya.Statements.DirichletLZerosOnLine
+#print axioms HilbertPolya.Statements.PrimitiveDirichletLZerosOnLine
+
+#print axioms HilbertPolya.VonMangoldtLimit.tendsto_cOmega_div_two_omega_primePow
+#print axioms HilbertPolya.VonMangoldtLimit.tendsto_cOmega_div_two_omega_composite
+#print axioms HilbertPolya.VonMangoldtLimit.tendsto_cOmega_div_two_omega_eq_vonMangoldt
+
+#print axioms HilbertPolya.HermiteBiehlerPositivity.neg_logDeriv_im_pos
+#print axioms HilbertPolya.HermiteBiehlerPositivity.hermiteBiehler_strict_pos
+#print axioms HilbertPolya.HermiteBiehlerPositivity.hermiteBiehler_boundary_eq
+#print axioms HilbertPolya.HermiteBiehlerPositivity.reproKernel_hermitian
+#print axioms HilbertPolya.HermiteBiehlerPositivity.chiralResolventBase_hermitian
+#print axioms HilbertPolya.HermiteBiehlerPositivity.chiralResolventMatrix_sub_base_eq
+#print axioms HilbertPolya.HermiteBiehlerPositivity.chiralResolventMatrix_eq_kernel_diff
+#print axioms HilbertPolya.HermiteBiehlerPositivity.chiralResolventMatrix_hermitian
+#print axioms HilbertPolya.HermiteBiehlerPositivity.reproKernel_polyOfRoots_diag_eq
+#print axioms HilbertPolya.HermiteBiehlerPositivity.reproKernel_polyOfRoots_diag_pos
+#print axioms HilbertPolya.HermiteBiehlerPositivity.cauchy_kernel_gram_nonneg
+
+#print axioms HilbertPolya.ReversePositivity.nbb_approx_lower_bound
+#print axioms HilbertPolya.ReversePositivity.nbb_zeta_zero_lower_bound
+#print axioms HilbertPolya.ReversePositivity.zero_free_right_of_half_of_dense_approx
+#print axioms HilbertPolya.ReversePositivity.critical_line_zeros_of_dense_approx_and_symm
+#print axioms HilbertPolya.ReversePositivity.upper_half_zero_free_of_strict_hermiteBiehler
+#print axioms HilbertPolya.ReversePositivity.real_part_zeros_only_of_strict_hermiteBiehler
+#print axioms HilbertPolya.ReversePositivity.critical_line_zeros_of_strict_hermiteBiehler
+#print axioms HilbertPolya.ReversePositivity.cayley_re_pos_iff_norm_lt_one
+#print axioms HilbertPolya.ReversePositivity.suzuki_inner_zero_free_right
+#print axioms HilbertPolya.ReversePositivity.suzuki_inner_family_critical_line
+#print axioms HilbertPolya.ReversePositivity.norm_le_of_tendsto_truncation
+#print axioms HilbertPolya.ReversePositivity.strict_contraction_of_three_term_split
+#print axioms HilbertPolya.ReversePositivity.one_sub_and_one_add_accretive_of_strict_contraction
+#print axioms HilbertPolya.ReversePositivity.one_sub_and_one_add_injective_of_strict_contraction
+#print axioms HilbertPolya.ReversePositivity.cayley_operator_accretive_of_strict_contraction
