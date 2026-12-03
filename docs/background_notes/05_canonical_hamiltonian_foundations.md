@@ -1,6 +1,6 @@
 # Step 2：无条件 de Branges–Lagarias–Suzuki 正则哈密顿系统的严格推导与高精度重构
 
-本笔记给出 [canonical_hamiltonian.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/code/canonical_hamiltonian.py)、[make_figures.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/code/make_figures.py) 与 [test_hilbert_polya.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/code/test_hilbert_polya.py) 中全部算符、微分方程、迹公式与数值算法的完整解析推导，并明确区分**已证明的精确算符恒等式**、**高精度数值压缩验证**与**数学物理中尚未解决的开放问题**。
+本笔记给出 [canonical_hamiltonian.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/src/core/canonical_hamiltonian.py)、[make_figures.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/src/scripts/make_figures.py) 与 [test_hilbert_polya.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/src/tests/test_hilbert_polya.py) 中全部算符、微分方程、迹公式与数值算法的完整解析推导，并明确区分**已证明的精确算符恒等式**、**高精度数值压缩验证**与**数学物理中尚未解决的开放问题**。
 
 ---
 
@@ -38,13 +38,13 @@ $$R_0 K(\cdot, w) = \frac{1}{\bar{w}}\left(K(\cdot, w) - \frac{A(\bar{w})}{A(0)}
    $$\mathcal{G}_{jk} = \langle K(\cdot, w_k), K(\cdot, w_j)\rangle_{\mathcal{B}} = K(w_j, w_k) = \frac{B(w_j)\overline{A(w_k)} - A(w_j)\overline{B(w_k)}}{\pi(w_j - \bar{w}_k)};$$
 2. **紧自伴预解算符矩阵：**
    $$\mathcal{R}_{jk} = \langle R_0 K(\cdot, w_k), K(\cdot, w_j)\rangle_{\mathcal{B}} = \frac{\bar{w}_k B(w_j)\overline{A(w_k)} - w_j A(w_j)\overline{B(w_k)}}{\pi w_j \bar{w}_k (w_j - \bar{w}_k)}.$$
-直接检验可知 $\overline{\mathcal{R}_{kj}} = \mathcal{R}_{jk}$（精确厄米对称！），且由于 $R_0$ 是**紧自伴算符**，当 $\mathcal{W}_N$ 稠密逼近 $\mathcal{B}(E_{\mathrm{Lag}})$ 时，正交压缩 $P_{\mathcal{W}_N} R_0 P_{\mathcal{W}_N}$ 以**算子范数收敛**到 $R_0$，由 Weyl 本征值摄动不等式保证**绝对无谱污染（zero spectral pollution）**！求解广义厄米本征值问题 $\mathcal{R} c = \lambda \mathcal{G} c$，取正本征值倒数 $\lambda_n^{-1}$，在 $N = 44$（高精度 `mpmath` 消除 Cauchy 核病态条件数）下即可将前 6–10 个黎曼零点恢复到 $10^{-16}\sim 5\times 10^{-11}$ 相对精度（见 [fig1_euler_halfplane_resolvent_spectrum.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/output/figures/fig1_euler_halfplane_resolvent_spectrum.png)）。
+直接检验可知 $\overline{\mathcal{R}_{kj}} = \mathcal{R}_{jk}$（精确厄米对称！），且由于 $R_0$ 是**紧自伴算符**，当 $\mathcal{W}_N$ 稠密逼近 $\mathcal{B}(E_{\mathrm{Lag}})$ 时，正交压缩 $P_{\mathcal{W}_N} R_0 P_{\mathcal{W}_N}$ 以**算子范数收敛**到 $R_0$，由 Weyl 本征值摄动不等式保证**绝对无谱污染（zero spectral pollution）**！求解广义厄米本征值问题 $\mathcal{R} c = \lambda \mathcal{G} c$，取正本征值倒数 $\lambda_n^{-1}$，在 $N = 44$（高精度 `mpmath` 消除 Cauchy 核病态条件数）下即可将前 6–10 个黎曼零点恢复到 $10^{-16}\sim 5\times 10^{-11}$ 相对精度（见 [fig1_euler_halfplane_resolvent_spectrum.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/results/figures/fig1_euler_halfplane_resolvent_spectrum.png)）。
 
 ---
 
 ## 2. 第二支柱：Berry–Keating $xp$ 半经典主项与素数周期轨道迹对偶
 
-为什么物理学家（Berry & Keating 1999, Connes 1999）坚持认为经典的 $H = xp$ 动力学抓住了黎曼零点的一半真相，又漏掉了另一半？我们通过 $\mathcal{B}(E_{\mathrm{Lag}})$ 的边界相位给出了最清晰的定量分解（见 [fig2_debranges_phase_and_berry_keating.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/output/figures/fig2_debranges_phase_and_berry_keating.png) 与 [fig3_prime_periodic_orbits_trace.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/output/figures/fig3_prime_periodic_orbits_trace.png)）：
+为什么物理学家（Berry & Keating 1999, Connes 1999）坚持认为经典的 $H = xp$ 动力学抓住了黎曼零点的一半真相，又漏掉了另一半？我们通过 $\mathcal{B}(E_{\mathrm{Lag}})$ 的边界相位给出了最清晰的定量分解（见 [fig2_debranges_phase_and_berry_keating.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/results/figures/fig2_debranges_phase_and_berry_keating.png) 与 [fig3_prime_periodic_orbits_trace.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/results/figures/fig3_prime_periodic_orbits_trace.png)）：
 
 ### 2.1 Laguerre 不等式与连续量子化相位 $\varphi_{\mathrm{Lag}}(E)/\pi$
 在实能量轴 $E \in \mathbb{R}$ 上，写 $E_{\mathrm{Lag}}(E) = A(E) - iB(E) = |E_{\mathrm{Lag}}(E)| e^{-i\varphi_{\mathrm{Lag}}(E)}$（取 $\varphi_{\mathrm{Lag}}(0) = 0$）。其导数为：
@@ -69,7 +69,7 @@ $$-\sqrt{2\pi}\,\sigma_\tau\Biggl[\sum_{n=1}^\infty 2\cos(\gamma_n\tau)e^{-\frac
 
 ## 3. 第三支柱：Suzuki–Burnol 素数构造的 $2\times 2$ 正则微分哈密顿系统
 
-既然谱与素数周期轨道严格对偶，那么把 de Branges 空间写成空间坐标 $a \in (0,\infty)$ 上的一阶 Dirac / 正则微分方程时，素数究竟是怎样进入哈密顿矩阵 $H(a)$ 和势函数 $V^\pm(a)$ 的？我们完整实现并拓展了 Masatoshi Suzuki（[suzuki_1204.1827.pdf](file:///home/marcelo-group/Desktop/hilbert-polya-lab/sources/suzuki_1204.1827.pdf)）的构造（见 [fig4_suzuki_canonical_hamiltonian.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/output/figures/fig4_suzuki_canonical_hamiltonian.png)）：
+既然谱与素数周期轨道严格对偶，那么把 de Branges 空间写成空间坐标 $a \in (0,\infty)$ 上的一阶 Dirac / 正则微分方程时，素数究竟是怎样进入哈密顿矩阵 $H(a)$ 和势函数 $V^\pm(a)$ 的？我们完整实现并拓展了 Masatoshi Suzuki（[suzuki_1204.1827.pdf](file:///home/marcelo-group/Desktop/hilbert-polya-lab/sources/suzuki_1204.1827.pdf)）的构造（见 [fig4_suzuki_canonical_hamiltonian.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/results/figures/fig4_suzuki_canonical_hamiltonian.png)）：
 
 ### 3.1 从素数 Euler 乘积到实对称 Hankel 算符核 $h_\omega(x)$
 对任意参数 $\omega > 0$，定义算术系数（Jordan 欧拉函数比值）与不完全 Beta 核函数：
@@ -83,7 +83,7 @@ $$h_\omega(x) = \frac{1}{x}\sum_{n=1}^{\lfloor x\rfloor} c_\omega(n)\,g_\omega\!
 ### 3.2 对数坐标下的无混淆一维 Legendre–Galerkin 算法（数值方法突破）
 直接在二维正方形 $[1/a, a]^2$ 上用 Nyström 网格离散 $h_\omega(xy)$ 会遇到严重数值陷阱：当 $\omega \le \tfrac{3}{2}$ 时，$h_\omega(xy)$ 沿弯曲双曲线 $xy = n$ 具有幂律奇性 $|xy - n|^{\omega-1}$；而当 $a \gtrsim 1.7$ 时，$H_{\omega,a}$ 的最大本征值满足 $1 - \lambda_{\max} \sim 10^{-6}$，普通二维求积的 $10^{-4}$ 误差会让离散本征值越过 $1$，导致 Fredholm 行列式 $\det(1 - H_{\omega,a})$ 崩溃。
 
-我们在 [canonical_hamiltonian.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/code/canonical_hamiltonian.py) 中做了一个关键的酉变换简化：作保范酉映射 $f(x) = x^{-1/2}\tilde{f}(\ln x)$ 将 $L^2((1/a,a),dx)$ 等距映为对数区间 $L^2((-L,L),dt)$（$L = \ln a$）。此时二维积分坍缩为**仅依赖和变量 $s = t_1 + t_2 \in [0, 2L]$ 的一维卷积积分**！取 $[-L,L]$ 上的标准正交 Legendre 多项式基 $\{e_j(t)\}_{j=0}^{M-1}$：
+我们在 [canonical_hamiltonian.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/src/core/canonical_hamiltonian.py) 中做了一个关键的酉变换简化：作保范酉映射 $f(x) = x^{-1/2}\tilde{f}(\ln x)$ 将 $L^2((1/a,a),dx)$ 等距映为对数区间 $L^2((-L,L),dt)$（$L = \ln a$）。此时二维积分坍缩为**仅依赖和变量 $s = t_1 + t_2 \in [0, 2L]$ 的一维卷积积分**！取 $[-L,L]$ 上的标准正交 Legendre 多项式基 $\{e_j(t)\}_{j=0}^{M-1}$：
 $$\bigl[H_{\omega,a}^{(M)}\bigr]_{jk} = \int_0^{2L} e^{s/2}h_\omega(e^s)\,C_{jk}(s)\,ds, \qquad C_{jk}(s) = \int_{s-L}^L e_j(t_1)e_k(s-t_1)\,dt_1.$$
 这一招同时解决了三个硬骨头：
 1. **严格的 Hilbert 空间正交投影：** 对任意截断维数 $M$ 和任意 $\omega > 0$（包括临界带内的 $\omega = 0.35 < \tfrac{1}{2}$！），线性代数自动保证 $\|H_{\omega,a}^{(M)}\| \le \|H_{\omega,a}\| < 1$，绝不越界；

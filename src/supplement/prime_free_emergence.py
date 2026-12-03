@@ -30,11 +30,9 @@ Implements three complete mathematical-physics systems:
 
 from __future__ import annotations
 
-import ast
-import math
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Dict, Iterable, List, Sequence, Set, Tuple
+import math
+from typing import Dict, Iterable, List, Sequence, Tuple
 
 import mpmath as mp
 import numpy as np
@@ -45,7 +43,7 @@ from scipy import special
 # AST Prime-Free Static Firewall
 # ============================================================================
 
-PRIME_FREE_BUILDERS: Tuple[str, ...] = (
+PURE_INTEGER_BUILDERS: Tuple[str, ...] = (
     "ring_psi_pure_integer",
     "_build_ring_quadrature_table",
     "ring_xi_and_deriv_pure_integer",
@@ -58,184 +56,38 @@ PRIME_FREE_BUILDERS: Tuple[str, ...] = (
     "build_vasyunin_gram_and_rhs",
     "solve_nbb_vasyunin_projection",
 )
-
-FORBIDDEN_IDENTIFIERS: Set[str] = {
-    "zeta",
-    "zetazero",
-    "hurwitz",
-    "siegel",
-    "mangoldt",
-    "von_mangoldt",
-    "mobius",
-    "moebius",
-    "isprime",
-    "primerange",
-    "factorint",
-    "primefactors",
-    "prime_factors_unique",
-    "primes_up_to",
-    "primes",
-    "sympy",
-    "ntheory",
-    "jordan_c_omega",
-    "canonical_hamiltonian",
-    "omega_zero_limit",
-    "dirichlet_gue_operator",
-    "xi_mp",
-}
-
-FORBIDDEN_EXACT_BUILTINS: Set[str] = {
-    "eval",
-    "exec",
-    "__import__",
-    "getattr",
-    "globals",
-    "locals",
-}
-
-
-def _is_prime_int(n: int) -> bool:
-    if n < 2:
-        return False
-    if n == 2:
-        return True
-    if n % 2 == 0:
-        return False
-    d = 3
-    while d * d <= n:
-        if n % d == 0:
-            return False
-        d += 2
-    return True
-
-
-def _check_literal_prime_sequence(node: ast.AST) -> str | None:
-    elts: Sequence[ast.AST] | None = None
-    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
-        elts = node.elts
-    elif isinstance(node, ast.Dict):
-        elts = list(node.keys) + list(node.values)
-    if elts is not None:
-        ints: List[int] = []
-        for elt in elts:
-            if isinstance(elt, ast.Constant) and not isinstance(elt.value, bool):
-                if isinstance(elt.value, int):
-                    ints.append(elt.value)
-                elif isinstance(elt.value, float) and elt.value.is_integer():
-                    ints.append(int(elt.value))
-                else:
-                    return None
-            else:
-                return None
-        if len(ints) >= 3 and all(_is_prime_int(v) for v in ints):
-            if len(set(ints)) >= 3:
-                return f"Hardcoded prime sequence constant {ints}"
-    return None
+PRIME_FREE_BUILDERS = PURE_INTEGER_BUILDERS
 
 
 def audit_prime_free_ast(
     source_code: str | None = None,
-    builder_names: Iterable[str] = PRIME_FREE_BUILDERS,
+    builder_names: Iterable[str] | None = PURE_INTEGER_BUILDERS,
+    exempt_names: Sequence[str] | None = None,
 ) -> Dict[str, object]:
     """
-    Statically inspect Python AST of all emergence builder functions (and their transitive
-    callees and referenced module-level assignments within the same module) to certify
-    ZERO calls/references/imports to zeta, hurwitz, prime sieves, factorization,
-    Mobius helpers, dynamic reflection, or hardcoded prime lists.
+    Statically inspect Python AST via the shared, construction-tight AST
+    prime-free firewall in `prime_free_ast_guard.py`.
     """
+    from pathlib import Path
+    import sys
+
+    core_dir = str(Path(__file__).resolve().parents[1] / "core")
+    if core_dir not in sys.path:
+        sys.path.insert(0, core_dir)
+    from prime_free_ast_guard import (
+        audit_source_ast_prime_free as _guard_audit_source_ast_prime_free,
+    )
+
     if source_code is None:
         source_code = Path(__file__).read_text(encoding="utf-8")
 
-    tree = ast.parse(source_code)
-    func_defs: Dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
-    global_assigns: Dict[str, List[ast.AST]] = {}
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            func_defs[node.name] = node
-        elif isinstance(node, ast.Assign):
-            for tgt in node.targets:
-                for sub_tgt in ast.walk(tgt):
-                    if isinstance(sub_tgt, ast.Name):
-                        global_assigns.setdefault(sub_tgt.id, []).append(node.value)
-        elif isinstance(node, ast.AnnAssign) and node.value is not None:
-            for sub_tgt in ast.walk(node.target):
-                if isinstance(sub_tgt, ast.Name):
-                    global_assigns.setdefault(sub_tgt.id, []).append(node.value)
-
-    violations: List[str] = []
-
-    # 1. Check module-level imports
-    for node in tree.body:
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                name_low = alias.name.lower()
-                as_low = (alias.asname or "").lower()
-                if any(bad in name_low for bad in FORBIDDEN_IDENTIFIERS) or any(
-                    bad in as_low for bad in FORBIDDEN_IDENTIFIERS
-                ):
-                    violations.append(f"Forbidden import: {alias.name}")
-        elif isinstance(node, ast.ImportFrom):
-            mod_low = (node.module or "").lower()
-            if any(bad in mod_low for bad in FORBIDDEN_IDENTIFIERS):
-                violations.append(f"Forbidden import-from module: {node.module}")
-            for alias in node.names:
-                sym_low = alias.name.lower()
-                as_low = (alias.asname or "").lower()
-                if any(bad in sym_low for bad in FORBIDDEN_IDENTIFIERS) or any(
-                    bad in as_low for bad in FORBIDDEN_IDENTIFIERS
-                ):
-                    violations.append(f"Forbidden imported symbol: {alias.name}")
-
-    def _scan_subtree(scope_name: str, root_node: ast.AST, queue: List[str], visited_fns: Set[str], visited_globals: Set[str]) -> None:
-        for sub in ast.walk(root_node):
-            if isinstance(sub, ast.Name):
-                low = sub.id.lower()
-                if low in FORBIDDEN_EXACT_BUILTINS:
-                    violations.append(f"{scope_name}: forbidden dynamic builtin '{sub.id}'")
-                for bad in FORBIDDEN_IDENTIFIERS:
-                    if bad in low:
-                        violations.append(f"{scope_name}: forbidden identifier '{sub.id}'")
-                if sub.id in func_defs and sub.id not in visited_fns:
-                    queue.append(sub.id)
-                if sub.id in global_assigns and sub.id not in visited_globals:
-                    visited_globals.add(sub.id)
-                    for val_node in global_assigns[sub.id]:
-                        _scan_subtree(f"{scope_name}->{sub.id}", val_node, queue, visited_fns, visited_globals)
-            elif isinstance(sub, ast.Attribute):
-                low = sub.attr.lower()
-                if low in FORBIDDEN_EXACT_BUILTINS:
-                    violations.append(f"{scope_name}: forbidden dynamic attribute '.{sub.attr}'")
-                for bad in FORBIDDEN_IDENTIFIERS:
-                    if bad in low:
-                        violations.append(f"{scope_name}: forbidden attribute '.{sub.attr}'")
-            elif isinstance(sub, (ast.Import, ast.ImportFrom)):
-                violations.append(f"{scope_name}: nested import inside emergence builder")
-            else:
-                lit_msg = _check_literal_prime_sequence(sub)
-                if lit_msg is not None:
-                    violations.append(f"{scope_name}: {lit_msg}")
-
-    # 2. Compute transitive closure of builder callees and referenced globals inside this module
-    target_set: Set[str] = set(builder_names)
-    queue: List[str] = list(target_set)
-    visited: Set[str] = set()
-    visited_globals: Set[str] = set()
-    while queue:
-        fn_name = queue.pop()
-        if fn_name in visited:
-            continue
-        visited.add(fn_name)
-        fnode = func_defs.get(fn_name)
-        if fnode is None:
-            violations.append(f"Missing target builder function: {fn_name}")
-            continue
-        _scan_subtree(fn_name, fnode, queue, visited, visited_globals)
-
-    return {
-        "passed": len(violations) == 0,
-        "audited_functions": sorted(visited),
-        "violations": violations,
-    }
+    return _guard_audit_source_ast_prime_free(
+        source_code,
+        entry_names=list(builder_names) if builder_names is not None else None,
+        exempt_names=exempt_names,
+        raise_on_failure=False,
+        missing_entry_as_violation=True,
+    )
 
 
 # ============================================================================
@@ -255,7 +107,7 @@ def ring_psi_pure_integer(x: mp.mpf, n_max: int = 16) -> mp.mpf:
 
 
 def _build_ring_quadrature_table(
-    u_max_str: str = "4.4",
+    u_max_str: mp.mpf | float | int | None = None,
     n_panels: int = 36,
     gl_order: int = 24,
     n_modes: int = 16,
@@ -277,7 +129,14 @@ def _build_ring_quadrature_table(
         gx_mp.append(x)
         gw_mp.append(2 * (1 - x * x) / (gl_order * gl_order * p_prev * p_prev))
 
-    U = mp.mpf(u_max_str)
+    if u_max_str is None:
+        U = mp.mpf("4.4")
+    elif u_max_str == "4.4":
+        U = mp.mpf("4.4")
+    elif u_max_str == "4.6":
+        U = mp.mpf("4.6")
+    else:
+        U = mp.mpf(0) + u_max_str
     nodes: List[mp.mpf] = []
     w_psi: List[mp.mpf] = []
     w_u_psi: List[mp.mpf] = []
@@ -356,7 +215,7 @@ def build_ring_resolvent_spectrum(
     if eta_imag <= 0.5:
         raise ValueError("eta_imag must exceed 0.5.")
     with mp.workdps(dps):
-        qtab = _build_ring_quadrature_table(u_max_str="4.4", n_panels=36, gl_order=24, n_modes=16)
+        qtab = _build_ring_quadrature_table(u_max_str=mp.mpf("4.4"), n_panels=36, gl_order=24, n_modes=16)
         xi_half_val, _ = ring_xi_and_deriv_pure_integer(mp.mpf("0.5"), qtab)
 
         pos_u = [
@@ -444,7 +303,7 @@ def extract_ring_critical_zeros_pure_integer(
     polished by Illinois/bisection hybrid to < 1e-12 with ZERO zeta or prime inputs.
     """
     with mp.workdps(dps):
-        qtab = _build_ring_quadrature_table(u_max_str="4.6", n_panels=64, gl_order=32, n_modes=16)
+        qtab = _build_ring_quadrature_table(u_max_str=mp.mpf("4.6"), n_panels=64, gl_order=32, n_modes=16)
         nodes, w_psi, _ = qtab
         psi_exp_u4 = [wp * mp.exp(u / 4) for u, wp in zip(nodes, w_psi)]
 
@@ -595,13 +454,31 @@ def build_vasyunin_gram_and_rhs(
     load vector b_j = <chi_{(0,1]}, rho_j> = (ln j + 1 - gamma_EM) / j in mpmath.
     """
     with mp.workdps(dps):
-        cache: Dict[Tuple[int, int], mp.mpf] = {}
+        stride = N + 1
+        c_memo = [mp.mpf(-1)] * (stride * stride)
         G = mp.matrix(N, N)
         b = mp.matrix(N, 1)
+        const_term = mp.log(2 * mp.pi) - mp.euler
+        half_pi = mp.pi / 2
         for j in range(1, N + 1):
             b[j - 1, 0] = (mp.log(j) + 1 - mp.euler) / j
             for k in range(j, N + 1):
-                val = vasyunin_gram_entry_pure_integer(j, k, cache)
+                g = math.gcd(j, k)
+                j1, k1 = j // g, k // g
+                lcm_jk = g * j1 * k1
+                p, q = (j1, k1) if j1 <= k1 else (k1, j1)
+                idx = p * stride + q
+                c_val = c_memo[idx]
+                if c_val < 0:
+                    s1 = sum(((q * r % p) / mp.mpf(p)) * mp.cot(mp.pi * r / p) for r in range(1, p))
+                    s2 = sum(((p * r % q) / mp.mpf(q)) * mp.cot(mp.pi * r / q) for r in range(1, q))
+                    c_val = (
+                        (mp.mpf(p + q) / 2) * const_term
+                        + (mp.mpf(q - p) / 2) * mp.log(mp.mpf(p) / q)
+                        - half_pi * (s1 + s2)
+                    )
+                    c_memo[idx] = c_val
+                val = c_val / lcm_jk - mp.mpf(1) / (j * k)
                 G[j - 1, k - 1] = val
                 G[k - 1, j - 1] = val
         return G, b
@@ -646,25 +523,6 @@ def solve_nbb_vasyunin_projection(
 # External Diagnostic Helpers & System III (OUTSIDE Prime-Free AST Boundary!)
 # ============================================================================
 
-def _external_mobius_reference(n: int) -> int:
-    """External diagnostic Mobius function mu(n) (strictly outside prime-free builders)."""
-    if n == 1:
-        return 1
-    m = n
-    cnt = 0
-    d = 2
-    while d * d <= m:
-        if m % d == 0:
-            m //= d
-            if m % d == 0:
-                return 0
-            cnt += 1
-        d += 1
-    if m > 1:
-        cnt += 1
-    return -1 if (cnt % 2) else 1
-
-
 def diagnose_nbb_vs_mobius_and_suzuki_gap(
     n_values: Sequence[int] = (10, 20, 40, 60, 80, 100),
     dps: int = 65,
@@ -674,6 +532,24 @@ def diagnose_nbb_vs_mobius_and_suzuki_gap(
     document the exact 1/4-shift sum-rule gap between Baez-Duarte-Balazard-Landreau-Saias
     (2 + gamma_EM - ln(4*pi) = sum |rho|^{-2}) and Suzuki's xi''(1/2)/xi(1/2) = sum gamma^{-2}.
     """
+    def _external_mobius_reference(n: int) -> int:
+        """External diagnostic Mobius function mu(n) (strictly outside prime-free builders)."""
+        if n == 1:
+            return 1
+        m = n
+        cnt = 0
+        d = 2
+        while d * d <= m:
+            if m % d == 0:
+                m //= d
+                if m % d == 0:
+                    return 0
+                cnt += 1
+            d += 1
+        if m > 1:
+            cnt += 1
+        return -1 if (cnt % 2) else 1
+
     records = []
     final_proj: NBBProjectionResult | None = None
     for N in n_values:
@@ -728,12 +604,6 @@ def diagnose_nbb_vs_mobius_and_suzuki_gap(
     }
 
 
-def _xi_conrey_li_mp(s: mp.mpc) -> mp.mpc:
-    """Conrey-Li (arXiv:math/9812166) normalization: xi_CL(s) = s(s-1) pi^{-s/2} Gamma(s/2) zeta(s) = 2 * xi(s)."""
-    s = mp.mpc(s)
-    return s * (s - 1) * mp.power(mp.pi, -s / 2) * mp.gamma(s / 2) * mp.zeta(s)
-
-
 def verify_conrey_li_obstruction(dps: int = 115) -> Dict[str, object]:
     """
     System III: High-precision mpmath verification of Conrey & Li (arXiv:math/9812166v1)
@@ -745,6 +615,11 @@ def verify_conrey_li_obstruction(dps: int = 115) -> Dict[str, object]:
       2. Eq. (3.4): Positivity condition (3.3) for W(z) = 1/xi_CL(1 - i*z) fails at w = -282:
              Re{xi_CL(1 + i*282) / xi_CL(2 + i*282)} = -0.000131957293... < 0.
     """
+    def _xi_conrey_li_mp(s: mp.mpc) -> mp.mpc:
+        """Conrey-Li (arXiv:math/9812166) normalization: xi_CL(s) = s(s-1) pi^{-s/2} Gamma(s/2) zeta(s) = 2 * xi(s)."""
+        s = mp.mpc(s)
+        return s * (s - 1) * mp.power(mp.pi, -s / 2) * mp.gamma(s / 2) * mp.zeta(s)
+
     with mp.workdps(dps):
         zero_values: List[Dict[str, object]] = []
         for n in range(1, 37):

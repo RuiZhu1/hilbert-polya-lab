@@ -26,8 +26,8 @@ Fifteen unconditional theorems formalize the forward Hilbert–Pólya implicatio
 
 ### 1.2 Rigorous `mpmath.iv` Critical-Strip Contraction Certificates (`0 < omega < 1/2`)
 
-* **Implementation**: [unconditional_reverse_positivity.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/code/unconditional_reverse_positivity.py)
-* **Figure**: [fig7_unconditional_reverse_positivity.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/output/figures/fig7_unconditional_reverse_positivity.png) Panel `(a)`
+* **Implementation**: [unconditional_reverse_positivity.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/src/core/unconditional_reverse_positivity.py)
+* **Figure**: [fig7_unconditional_reverse_positivity.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/results/figures/fig7_unconditional_reverse_positivity.png) Panel `(a)`
 
 To certify $\|H_{\omega,a}\|_{L^2(0,a)} < 1$ (equivalently on its active support $L^2(1/a, a)$, since $h_\omega(xy) = 0$ whenever $xy < 1$) inside the critical strip ($0 < \omega < 1/2$) without *any* zeta evaluation or uncertified quadrature rounding, we split the log-coordinate kernel $\kappa(s) = e^{s/2} h_\omega(e^s)$ ($s \in (0, 2\ln a)$) across a continuous concave quadratic ramp at $\varepsilon > 0$ into $H_{\omega,a} = H_{\mathrm{cusp}}^{(\varepsilon)} + Q_M H_{\mathrm{smooth}}^{(\varepsilon)} Q_M + (H_{\mathrm{smooth}}^{(\varepsilon)} - Q_M H_{\mathrm{smooth}}^{(\varepsilon)} Q_M)$:
 
@@ -38,7 +38,7 @@ Every building block uses directed-rounding `mpmath.iv` (`dps = 35`) and 2nd-ord
 2. Breakpoint-partitioned (`ln n`, `ln n + eps`, `s_mid`) piecewise-quadratic ($p=2$) shifted-Legendre Galerkin projection $Q_M$ using exact `Fraction` bivariate convolution polynomials and 4-point Gauss–Legendre integration + `Jet2` remainder, certified by Rump–Higham's IEEE-754 floating-point theorem in `mp.iv` (`_verify_symm_op_norm_rump_iv`, explicitly accounting for all $O(M\cdot 2^{-53})$ BLAS GEMM and vector-sum rounding factors, and cross-checked directly by pure-`mp.iv` Cholesky `verify_symm_op_norm_cholesky_iv` on both a `36x36` matrix and the actual `M=144` Suzuki Galerkin matrix at `(0.35, 1.05)`).
 3. Rigorous enclosure of $\|H_{\mathrm{smooth}}^{(\varepsilon)}\|_{\mathrm{HS}}^2 = \int_0^{2\ln a} (2\ln a - s)\,\kappa_{\mathrm{smooth}}(s)^2\,ds$ via cubic-graded subpanels strictly between kernel breakpoints.
 
-From [benchmark_summary.json](file:///home/marcelo-group/Desktop/hilbert-polya-lab/output/benchmark_summary.json) (`fig7_unconditional_reverse_positivity`):
+From [benchmark_summary.json](file:///home/marcelo-group/Desktop/hilbert-polya-lab/results/benchmark_summary.json) (`fig7_unconditional_reverse_positivity`):
 
 | Regime | $\omega$ | $a$ | $M$ | $\varepsilon$ | Schur Cusp $\leq$ | $\\|H_M\\|_2 \leq$ | HS Tail $\leq$ | Certified `UB_iv` | Margin $1 - \mathrm{UB}_{iv}$ | Empirical $\\|H\\|_2$ | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -75,8 +75,8 @@ This explicitly quantifies *why* triangle-inequality / positivity bounds fail at
 
 ## 2. Battle 2: Prime-Free Spontaneous Emergence vs. Rank-1 & Multi-Channel Obstructions
 
-* **Module**: [prime_free_emergence.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/code/prime_free_emergence.py)
-* **Figure**: [fig8_prime_free_emergence_and_conrey_li.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/output/figures/fig8_prime_free_emergence_and_conrey_li.png)
+* **Module**: [prime_free_emergence.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/src/supplement/prime_free_emergence.py)
+* **Figure**: [fig8_prime_free_emergence_and_conrey_li.png](file:///home/marcelo-group/Desktop/hilbert-polya-lab/results/figures/fig8_prime_free_emergence_and_conrey_li.png)
 
 ### 2.1 Strict AST Static Firewall (`audit_prime_free_ast`)
 
@@ -111,7 +111,7 @@ Using *only* Vasyunin's exact integer-arithmetic Gram matrix formula (built excl
 
 ## 3. Battle 3: $a \to +\infty$ Open Mathematical Frontier
 
-* **Module**: [asymptotic_cancellation_explorer.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/code/asymptotic_cancellation_explorer.py)
+* **Module**: [asymptotic_cancellation_explorer.py](file:///home/marcelo-group/Desktop/hilbert-polya-lab/src/core/asymptotic_cancellation_explorer.py)
 * **Figure**: `fig7` Panels `(c)` and `(d)`
 
 1. **Suzuki Theorem A.1(2) $L^2(1,A)$ Convergence vs. Plancherel (`fig7(c)`)**: Partitioning quadrature cleanly at every integer breakpoint $n$, $I_\omega(A) = \int_1^A |x^{-1/2} - h_\omega^{\langle 1\rangle}(x)|^2\,dx$ approaches the Plancherel integral $I_\omega(\infty) = \frac{1}{\pi}\int_0^\infty \frac{|1-\Theta_\omega(u)|^2}{u^2}\,du$ monotonically across $\omega \in \{1.20, 0.75, 0.35, 0.25\}$ (note: the Plancherel equality holds unconditionally for $\omega \geq 1/2$, and conditionally on zero-freeness in $\mathrm{Re}(s) \geq 1/2 + \omega$ for $0 < \omega < 1/2$):

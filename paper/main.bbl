@@ -6,7 +6,7 @@
 %Control: page (0) single
 %Control: year (1) truncated
 %Control: production of eprint (0) enabled
-\begin{thebibliography}{19}%
+\begin{thebibliography}{23}%
 \makeatletter
 \providecommand \@ifxundefined [1]{%
  \@ifx{#1\undefined}
@@ -150,6 +150,44 @@
   of Numerical Algorithms}}},\ \bibinfo {edition} {2nd}\ ed.\ (\bibinfo
   {publisher} {SIAM},\ \bibinfo {address} {Philadelphia, PA},\ \bibinfo {year}
   {2002})\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {Wu}\ and\ \citenamefont
+  {Sprung}(1993)}]{WuSprung1993}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {H.}~\bibnamefont
+  {Wu}}\ and\ \bibinfo {author} {\bibfnamefont {D.~W.~L.}\ \bibnamefont
+  {Sprung}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal}
+  {Physical Review E}\ }\textbf {\bibinfo {volume} {48}},\ \bibinfo {pages}
+  {2595} (\bibinfo {year} {1993})}\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {Bender}\ \emph
+  {et~al.}(2017{\natexlab{a}})\citenamefont {Bender}, \citenamefont {Brody},\
+  and\ \citenamefont {M{\"u}ller}}]{BenderBrodyMuller2017}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {C.~M.}\ \bibnamefont
+  {Bender}}, \bibinfo {author} {\bibfnamefont {D.~C.}\ \bibnamefont {Brody}},\
+  and\ \bibinfo {author} {\bibfnamefont {M.~P.}\ \bibnamefont {M{\"u}ller}},\
+  }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal} {Physical Review
+  Letters}\ }\textbf {\bibinfo {volume} {118}},\ \bibinfo {pages} {130201}
+  (\bibinfo {year} {2017}{\natexlab{a}})},\ \Eprint
+  {https://arxiv.org/abs/arXiv:1608.03679v4} {arXiv:1608.03679v4} \BibitemShut
+  {NoStop}%
+\bibitem [{\citenamefont {Bellissard}(2017)}]{Bellissard2017}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {J.~V.}\ \bibnamefont
+  {Bellissard}},\ }\href@noop {} {\bibinfo {title} {Comment on ``{Hamiltonian}
+  for the zeros of the {Riemann} zeta function''}},\ \bibinfo {howpublished}
+  {arXiv preprint arXiv:1704.02644v1} (\bibinfo {year} {2017})\BibitemShut
+  {NoStop}%
+\bibitem [{\citenamefont {Bender}\ \emph
+  {et~al.}(2017{\natexlab{b}})\citenamefont {Bender}, \citenamefont {Brody},\
+  and\ \citenamefont {M{\"u}ller}}]{BenderBrodyMullerReply2017}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {C.~M.}\ \bibnamefont
+  {Bender}}, \bibinfo {author} {\bibfnamefont {D.~C.}\ \bibnamefont {Brody}},\
+  and\ \bibinfo {author} {\bibfnamefont {M.~P.}\ \bibnamefont {M{\"u}ller}},\
+  }\href@noop {} {\bibinfo {title} {Comment on `comment on ``{Hamiltonian} for
+  the zeros of the {Riemann} zeta function'' '}},\ \bibinfo {howpublished}
+  {arXiv preprint arXiv:1705.06767v1} (\bibinfo {year}
+  {2017}{\natexlab{b}})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Guinand}(1948)}]{Guinand1948}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {A.~P.}\ \bibnamefont

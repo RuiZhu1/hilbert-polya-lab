@@ -3,7 +3,7 @@
 make_figures.py
 ===============
 Generate all publication-quality figures and JSON benchmark summaries for
-the Hilbert-Polya Lab (`/home/marcelo-group/Desktop/hilbert-polya-lab/output/`).
+the Hilbert-Polya Lab (`/home/marcelo-group/Desktop/hilbert-polya-lab/results/`).
 """
 
 from __future__ import annotations
@@ -73,6 +73,18 @@ from prime_free_emergence import (
 from unconditional_reverse_positivity import (
     measure_cancellation_ratio_profile,
     run_critical_strip_certificates,
+)
+from local_origin_and_nogo import (
+    audit_phase4_prime_free_ast,
+    build_multichannel_seesaw_toy,
+    compute_smooth_gaussian_trace_spectrum,
+    get_riemann_zeros_oracle,
+    reconstruct_wu_sprung_oscillatory_potential_oracle,
+    solve_smooth_wu_sprung_schrodinger,
+    summarize_minimal_emergence_triad,
+    verify_bellissard_diagnostics_suite,
+    verify_bellissard_hurwitz_divergence_oracle,
+    verify_bohr_sommerfeld_smooth,
 )
 
 
@@ -1108,12 +1120,25 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
     )
 
     all_certs = list(certs["certified"]) + list(certs["frontier"])
+    p4_certs = list(certs.get("phase4_a135_certified", []))
 
     fig, axes = plt.subplots(2, 2, figsize=(13.6, 9.4))
     ax_a, ax_b, ax_c, ax_d = axes.ravel()
 
-    # (a) Unconditional mp.iv 3-term split upper bound vs empirical ||H_{w,a}||_2
-    ax_a.axvspan(1.02, 1.25, color="#dcfce7", alpha=0.45, zorder=0, label=r"Certified $\mathrm{UB}_{iv} < 1$ (zero RH)")
+    # (a) Unconditional mp.iv 3-term split upper bound vs Block-Schur CAP vs empirical ||H_{w,a}||_2
+    ax_a.axvspan(1.02, 1.25, color="#dcfce7", alpha=0.45, zorder=0, label=r"Uniform 3-term CAP ($\mathrm{UB}_{iv} < 1$, zero RH)")
+    if p4_certs:
+        ax_a.axvspan(
+            1.25,
+            1.35,
+            facecolor="#bbf7d0",
+            alpha=0.42,
+            hatch="//",
+            edgecolor="#16a34a",
+            linewidth=0.4,
+            zorder=0,
+            label=r"Block-Schur + Row-Sum CAP ($a=1.35 < 1$)",
+        )
     ax_a.axhline(1.0, color="#dc2626", linestyle="--", linewidth=1.6, label=r"Contraction boundary $\|H_{\omega,a}\|=1$")
     ax_a.axvline(math.sqrt(2.0), color="#64748b", linestyle=":", linewidth=1.3, label=r"$a=\sqrt{2}$ ($n=2$ cusp entry)")
 
@@ -1143,13 +1168,31 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
             markerfacecolor="white",
             label=rf"$\omega={w_val:.2f}$: empirical $\|Q_M H Q_M\|_2$",
         )
+        p4_match = [c for c in p4_certs if abs(c.omega - w_val) < 1e-9]
+        if p4_match:
+            ax_a.plot(
+                [c.a for c in p4_match],
+                [c.op_norm_upper_iv for c in p4_match],
+                "*",
+                color=col,
+                markersize=12.5,
+                markeredgecolor="#111827",
+                markeredgewidth=0.8,
+                zorder=7,
+                label=rf"$\omega={w_val:.2f}$ Block-Schur CAP ({p4_match[0].op_norm_upper_iv:.6f})",
+            )
 
+    annot_txt = (
+        r"Uniform $a \leq 1.25$ and Block-Schur $a = 1.35$"
+        + "\n"
+        + r"certified ($\|H\|_2 \leq \mathrm{UB}_{iv} < 1$)"
+    )
     ax_a.annotate(
-        r"$a \leq 1.25$ rigorously certified" + "\n" + r"$(\|H\|_2 \leq \mathrm{UB}_{iv} < 1)$",
-        xy=(1.25, 0.997),
+        annot_txt,
+        xy=(1.35, 0.999),
         xytext=(1.04, 1.24),
         arrowprops={"arrowstyle": "->", "color": "#1e3a8a", "lw": 1.1},
-        fontsize=8.3,
+        fontsize=8.2,
         color="#1e3a8a",
         bbox={"boxstyle": "round,pad=0.25", "facecolor": "#eff6ff", "edgecolor": "#93c5fd"},
     )
@@ -1158,7 +1201,7 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
     ax_a.set_xlabel(r"Interval endpoint $a$ ($s_{\max} = 2\ln a$)")
     ax_a.set_ylabel(r"Operator norm / rigorous $mp.\mathrm{iv}$ bound")
     ax_a.set_title(r"(a) Battle 1: Unconditional $mp.\mathrm{iv}$ Contraction Bounds (Zero RH)")
-    ax_a.legend(loc="lower right", fontsize=7.4, ncol=1, framealpha=0.94)
+    ax_a.legend(loc="lower right", fontsize=6.9, ncol=1, framealpha=0.94)
 
     # (b) Positive-head vs negative-tail cancellation ratio C_omega^{<1>}(x)
     x_c = np.asarray(canc["x"], dtype=float)
@@ -1231,21 +1274,30 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
     ax_c.set_title(r"(c) Battle 3: $L^2(1, A)$ Convergence to Plancherel Thm A.1(2)")
     ax_c.legend(loc="upper left", fontsize=7.4, framealpha=0.94)
 
-    ax_ins = ax_c.inset_axes([0.48, 0.59, 0.49, 0.37])
+    ax_ins = ax_c.inset_axes([0.50, 0.56, 0.48, 0.39])
     w_div = [r["omega"] for r in div_records]
     renorm_pl = [r["renorm_plancherel"] for r in div_records]
     renorm_a40 = [r["renorm_Aref"] for r in div_records]
     ax_ins.loglog(w_div, renorm_pl, "o-", color="#dc2626", markersize=4.0, label=r"$I_\omega(\infty)/(4\omega^2)$")
     ax_ins.loglog(w_div, renorm_a40, "s--", color="#2563eb", markersize=3.8, label=r"$I_\omega(40)/(4\omega^2)$")
     ax_ins.invert_xaxis()
+    ax_ins.set_xlim(1.05, 0.022)
+    ax_ins.set_ylim(0.022, 1.05)
     ax_ins.xaxis.set_major_locator(matplotlib.ticker.FixedLocator([0.75, 0.35, 0.12, 0.03]))
     ax_ins.xaxis.set_major_formatter(matplotlib.ticker.FixedFormatter(["0.75", "0.35", "0.12", "0.03"]))
     ax_ins.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax_ins.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax_ins.tick_params(axis="x", which="minor", bottom=False, labelbottom=False)
-    ax_ins.set_xlabel(r"$\omega \to 0^+$", fontsize=7.3, labelpad=1.0)
-    ax_ins.set_ylabel(r"$I_\omega / (4\omega^2)$", fontsize=7.3)
-    ax_ins.tick_params(axis="both", labelsize=6.9, pad=1.0)
+    ax_ins.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([0.03, 0.1, 0.3, 0.7]))
+    ax_ins.yaxis.set_major_formatter(
+        matplotlib.ticker.FixedFormatter([r"$3\times 10^{-2}$", r"$10^{-1}$", r"$3\times 10^{-1}$", r"$7\times 10^{-1}$"])
+    )
+    ax_ins.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    ax_ins.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax_ins.tick_params(axis="y", which="minor", left=False, labelleft=False)
+    ax_ins.set_xlabel(r"$\omega \to 0^+$", fontsize=7.3, labelpad=2.0)
+    ax_ins.set_ylabel(r"$I_\omega / (4\omega^2)$", fontsize=7.3, labelpad=1.5)
+    ax_ins.tick_params(axis="both", labelsize=6.8, pad=1.5)
     ax_ins.set_title(r"Renormalized $L^2$ Blowup ($\xi'/\xi$)", fontsize=7.5, pad=2.5)
     ax_ins.legend(loc="upper left", fontsize=6.2, framealpha=0.92)
 
@@ -1337,6 +1389,28 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
             }
             for w_k, v in canc["by_omega"].items()
         },
+        "phase4_a135_certified": [
+            {
+                "omega": c.omega,
+                "a": c.a,
+                "eps": c.eps,
+                "n_cells": c.n_cells,
+                "poly_deg": c.poly_deg,
+                "matrix_dim": c.matrix_dim,
+                "schur_cusp_upper": c.schur_cusp_iv[1],
+                "galerkin_op_norm_upper": c.galerkin_op_norm_iv[1],
+                "b_row_upper": c.b_row_upper_iv,
+                "d_row_upper": c.d_row_upper_iv,
+                "smooth_2x2_op_norm_upper": c.smooth_2x2_op_norm_upper_iv,
+                "discretization_overhead": c.discretization_overhead_iv,
+                "op_norm_upper_iv": c.op_norm_upper_iv,
+                "margin_below_one_iv": c.margin_below_one_iv,
+                "is_certified_lt_one": c.is_certified_lt_one,
+                "empirical_galerkin_norm": c.empirical_galerkin_norm,
+                "empirical_consistent": c.empirical_consistent,
+            }
+            for c in certs.get("phase4_a135_certified", [])
+        ],
     }
     battle3_summary = {
         "l2_energy_profiles": {
@@ -1542,11 +1616,293 @@ def generate_fig8_prime_free_emergence_and_conrey_li() -> dict:
     }
 
 
+def generate_fig9_local_nogo_and_emergence_triad() -> dict:
+    print("[Fig 9] Generating Phase 4 Origin Mystery, Local No-Go & Minimal Emergence Triad...")
+    ast_p4 = audit_phase4_prime_free_ast()
+    bs = verify_bohr_sommerfeld_smooth([15.0, 40.0, 100.0, 200.0])
+    sch = solve_smooth_wu_sprung_schrodinger()
+    zeros_80 = get_riemann_zeros_oracle(80, dps=25)
+    tau_pts = np.linspace(0.45, 2.35, 381)
+    tr_sm = compute_smooth_gaussian_trace_spectrum(sch["eigenvalues"], tau_pts)
+    tr_zr = compute_smooth_gaussian_trace_spectrum(
+        zeros_80, tau_pts, E_center=tr_sm["E_center"], sigma_E=tr_sm["sigma_E"]
+    )
+    ws = reconstruct_wu_sprung_oscillatory_potential_oracle(
+        n_zeros_match=64, n_basis_half=220, half_width=16.0, n_iters=36
+    )
+    bell = verify_bellissard_diagnostics_suite(n_list=(12, 18, 24, 32, 42, 54))
+    hur = verify_bellissard_hurwitz_divergence_oracle(
+        R_grid=(5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 400.0, 800.0), dps=30
+    )
+    seesaw = build_multichannel_seesaw_toy(n_modes=18, n_channels=4)
+    triad = summarize_minimal_emergence_triad()
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.8, 9.6))
+    ax_a, ax_b, ax_c, ax_d = axes.ravel()
+
+    # (a) System A: Smooth Wu-Sprung Abel potential vs fractal d~1.43-1.50 fit + box-counting inset
+    xg = ws["x_grid"]
+    mask_x = np.abs(xg) <= 3.8
+    ax_a.plot(
+        xg[mask_x],
+        ws["V_smooth"][mask_x],
+        color="#1d4ed8",
+        linewidth=2.0,
+        label=r"Smooth Abel $V_{\mathrm{WS}}^{\mathrm{smooth}}(x)$ (zero primes)",
+    )
+    ax_a.plot(
+        xg[mask_x],
+        ws["V_fractal"][mask_x],
+        color="#dc2626",
+        linewidth=1.15,
+        alpha=0.88,
+        label=rf"Fractal Wu--Sprung ($K=64$, $\mathrm{{RMS}}={ws['final_eigenvalue_rms']:.1e}$)",
+    )
+    ax_a.set_xlim(-3.8, 3.8)
+    ax_a.set_ylim(0.0, 112.0)
+    ax_a.set_xlabel(r"Position $x$")
+    ax_a.set_ylabel(r"Confining potential $V(x)$")
+    ax_a.set_title(r"(a) System A: Smooth Abel vs Wu--Sprung Fractal Potential ($d \approx 1.5$)")
+    ax_a.legend(loc="lower right", fontsize=7.6, framealpha=0.94)
+
+    fa = ws["fractal_analysis"]
+    ax_ins_a = ax_a.inset_axes([0.23, 0.54, 0.54, 0.39])
+    inv_s = 1.0 / np.asarray(fa["scales"], dtype=float)
+    b_cnt = np.asarray(fa["box_counts"], dtype=float)
+    ax_ins_a.loglog(inv_s, b_cnt, "o-", color="#b91c1c", markersize=4.0, label=rf"$d_{{\mathrm{{box}}}} = {fa['box_dim']:.2f}$")
+    ax_ins_a.loglog(
+        inv_s,
+        b_cnt[0] * (inv_s / inv_s[0]) ** 1.5,
+        "--",
+        color="#334155",
+        linewidth=1.2,
+        label=r"Ref slope $1.5$",
+    )
+    ax_ins_a.minorticks_off()
+    ax_ins_a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax_ins_a.set_xticks([30.0, 100.0, 300.0])
+    ax_ins_a.set_xticklabels([r"$30$", r"$100$", r"$300$"])
+    ax_ins_a.set_ylim(float(np.min(b_cnt)) * 0.65, float(np.max(b_cnt)) * 1.45)
+    ax_ins_a.set_xlabel(r"$1/\varepsilon$", fontsize=7.2, labelpad=1.0)
+    ax_ins_a.set_ylabel(r"$N_{\mathrm{box}}(\varepsilon)$", fontsize=7.2)
+    ax_ins_a.tick_params(axis="both", labelsize=6.8, pad=1.5)
+    ax_ins_a.set_title(rf"$\Delta V$ Box Scaling ($2-H={fa['variation_dim_2_minus_H']:.2f}$)", fontsize=7.4, pad=2.5)
+    ax_ins_a.legend(loc="upper left", fontsize=6.4, framealpha=0.92)
+
+    # (b) Gaussian-windowed Fourier periodic-orbit trace: smooth local Schrodinger vs Riemann zeros
+    ax_b.semilogy(
+        tr_zr["tau"],
+        np.maximum(tr_zr["trace_abs"], 1e-6),
+        color="#dc2626",
+        linewidth=1.5,
+        label=r"Exact Riemann zeros $\gamma_1\dots\gamma_{80}$",
+    )
+    ax_b.semilogy(
+        tr_sm["tau"],
+        np.maximum(tr_sm["trace_abs"], 1e-6),
+        color="#2563eb",
+        linewidth=1.8,
+        label=r"Smooth $V_{\mathrm{WS}}^{\mathrm{smooth}}$ Schrödinger levels",
+    )
+    prime_labels = [
+        (math.log(2.0), r"$\ln 2$"),
+        (math.log(3.0), r"$\ln 3$"),
+        (math.log(4.0), r"$\ln 4$"),
+        (math.log(5.0), r"$\ln 5$"),
+        (math.log(7.0), r"$\ln 7$"),
+        (math.log(9.0), r"$\ln 9$"),
+    ]
+    for pt, plab in prime_labels:
+        ax_b.axvline(pt, color="#64748b", linestyle=":", linewidth=1.0)
+        ax_b.text(pt + 0.015, 0.36, plab, fontsize=7.6, color="#334155", rotation=90, va="bottom")
+    ax_b.set_xlim(0.45, 2.35)
+    ax_b.set_ylim(2e-6, 0.9)
+    ax_b.set_xlabel(r"Periodic-orbit period $\tau$")
+    ax_b.set_ylabel(r"Gaussian-windowed trace $|T(\tau)|$")
+    ax_b.set_title(r"(b) Smooth Local No-Go: Zero Prime Orbits at $\ln(p^m)$")
+    ax_b.legend(loc="lower right", fontsize=7.6, framealpha=0.94)
+
+    # (c) System B: BBM Laguerre conditioning & Bellissard Hurwitz divergence inset
+    n_arr = [r["N"] for r in bell["scaling"]]
+    ax_c.semilogy(
+        n_arr,
+        [r["cond_S"] for r in bell["scaling"]],
+        "o-",
+        color="#2563eb",
+        linewidth=1.9,
+        markersize=5.5,
+        label=r"Shift condition number $\kappa(S_N)$",
+    )
+    ax_c.semilogy(
+        n_arr,
+        [r["cond_Delta"] for r in bell["scaling"]],
+        "s-",
+        color="#d97706",
+        linewidth=1.8,
+        markersize=5.0,
+        label=r"Difference $\kappa(\Delta_N)$ ($\Delta = I - S$)",
+    )
+    ax_c.semilogy(
+        n_arr,
+        [r["non_normality_ratio"] for r in bell["scaling"]],
+        "^-",
+        color="#7c3aed",
+        linewidth=1.6,
+        markersize=5.0,
+        label=r"Non-normality $\|[H_N, H_N^*]\|_F / \|H_N\|_F$",
+    )
+    ax_c.text(
+        0.54,
+        0.04,
+        rf"$\|I - S_N S_N^*\|_2 \to {bell['scaling'][-1]['coisometry_defect_norm']:.4f}$"
+        + "\n"
+        + rf"$(n_+, n_-)=(1,0)$ res: ${bell['deficiency_adjoint_residual']:.1e}$",
+        transform=ax_c.transAxes,
+        fontsize=7.6,
+        color="#1e293b",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1"},
+    )
+    ax_c.set_ylim(2.0, 2.0e6)
+    ax_c.set_xlabel(r"Laguerre truncation dimension $N$")
+    ax_c.set_ylabel(r"Conditioning / non-normality magnitude")
+    ax_c.set_title(r"(c) System B: BBM Shift--Dilation & Bellissard Obstructions")
+    ax_c.legend(loc="lower left", fontsize=7.3, framealpha=0.94)
+
+    ax_ins_c = ax_c.inset_axes([0.12, 0.59, 0.39, 0.36])
+    r_pts = np.asarray(hur["R"], dtype=float)
+    ax_ins_c.loglog(
+        r_pts,
+        hur["l2_sq_crit"],
+        "o-",
+        color="#dc2626",
+        markersize=3.8,
+        label=rf"$\mathrm{{Re}}\,z=1/2$ ($\sim R^{{{hur['crit_growth_slope_R']:.2f}}}$)",
+    )
+    ax_ins_c.loglog(
+        r_pts,
+        hur["l2_sq_conv"],
+        "s--",
+        color="#059669",
+        markersize=3.6,
+        label=r"$\mathrm{Re}\,z=1.8 > 3/2$",
+    )
+    ax_ins_c.minorticks_off()
+    ax_ins_c.set_xlabel(r"$R$", fontsize=7.2, labelpad=1.0)
+    ax_ins_c.set_ylabel(r"$\int_0^R |\psi_z|^2 dx$", fontsize=7.2)
+    ax_ins_c.tick_params(axis="both", labelsize=6.8, pad=1.0)
+    ax_ins_c.set_title(r"Hurwitz $\psi_z(x) \notin L^2(0,\infty)$", fontsize=7.4, pad=2.0)
+    ax_ins_c.legend(loc="upper left", fontsize=6.2, framealpha=0.92)
+
+    # (d) System C: Positive multi-channel seesaw Gram spectrum + Minimal Emergence Triad table
+    evals_g = np.sort(np.linalg.eigvalsh(seesaw["G"]))
+    modes = np.arange(1, len(evals_g) + 1)
+    ax_d.bar(modes, evals_g, color="#0d9488", edgecolor="#134e4a", linewidth=0.7, width=0.68, label=r"Eigenvalues of $G = \sum_{k=1}^4 \Theta_k^* \Theta_k \geq 0$")
+    ax_d.axhline(0.0, color="#dc2626", linestyle="--", linewidth=1.3)
+
+    card = matplotlib.patches.FancyBboxPatch(
+        (0.025, 0.655),
+        0.95,
+        0.315,
+        boxstyle="round,pad=0.012,rounding_size=0.018",
+        transform=ax_d.transAxes,
+        facecolor="#f8fafc",
+        edgecolor="#94a3b8",
+        linewidth=0.9,
+        alpha=0.96,
+        zorder=4,
+    )
+    ax_d.add_patch(card)
+    ax_d.text(
+        0.04,
+        0.945,
+        r"Minimal Triad: (1) $xp$ dilation + (2) $\mathbb{Z}$ lattice + (3) Seesaw $\Theta^*\Theta\geq 0$",
+        transform=ax_d.transAxes,
+        fontsize=7.3,
+        fontweight="bold",
+        color="#0f172a",
+        va="top",
+        zorder=5,
+    )
+    col_x = (0.04, 0.45, 0.56, 0.70, 0.85)
+    for cx, hdr in zip(col_x, [r"Architecture", r"$xp$", r"$\mathbb{Z}$", r"Seesaw", r"Zeros"]):
+        ax_d.text(
+            cx,
+            0.895,
+            hdr,
+            transform=ax_d.transAxes,
+            fontsize=7.0,
+            fontweight="bold",
+            color="#334155",
+            va="top",
+            ha=("left" if cx < 0.2 else "center"),
+            zorder=5,
+        )
+    table_rows = [
+        (r"1. Smooth $V_{\mathrm{WS}}^{\mathrm{smooth}}$", "Y", "N", "Y", "N"),
+        (r"2. Fractal Wu--Sprung ($d\approx 1.5$)", "Y", "Y*", "Y", "Y*"),
+        (r"3. BBM $\Delta^{-1}H_{xp}\Delta$", "Y", "Y", "N", "N"),
+        (r"4. Suzuki $H_{\omega,a}$ ($a\leq 1.35$)", "Y", "Y", "Y", "Y"),
+        (r"5. Alpöge grh-lean ($r\asymp x^5$)", "Y", "Y", "Y", "Y"),
+    ]
+    row_ys = [0.848, 0.806, 0.764, 0.722, 0.680]
+    for ry, (name, c1, c2, c3, c4) in zip(row_ys, table_rows):
+        ax_d.text(col_x[0], ry, name, transform=ax_d.transAxes, fontsize=6.9, color="#0f172a", va="top", ha="left", zorder=5)
+        for cx, val in zip(col_x[1:], (c1, c2, c3, c4)):
+            vcol = "#15803d" if val == "Y" else ("#b45309" if val == "Y*" else "#b91c1c")
+            ax_d.text(cx, ry, val, transform=ax_d.transAxes, fontsize=6.9, fontweight="bold", color=vcol, va="top", ha="center", zorder=5)
+
+    ax_d.set_xlim(0.2, len(evals_g) + 0.8)
+    ax_d.set_ylim(-0.08, max(float(np.max(evals_g)) * 1.68, 6.35))
+    ax_d.set_xlabel(r"Gram mode index $k$ ($n_{\mathrm{modes}}=18$, $n_{\mathrm{channels}}=4$)")
+    ax_d.set_ylabel(r"Eigenvalue $\lambda_k(G)$")
+    ax_d.set_title(r"(d) System C: Minimal Emergence Triad & Seesaw $G = \sum \Theta_k^*\Theta_k \geq 0$")
+    ax_d.legend(loc="lower right", fontsize=7.6, framealpha=0.94)
+
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        fig.savefig(FIG_DIR / f"fig9_local_nogo_and_emergence_triad.{ext}")
+    plt.close(fig)
+
+    idx_ln2 = int(np.argmin(np.abs(tau_pts - math.log(2.0))))
+    return {
+        "ast_phase4_passed": bool(ast_p4["passed"]),
+        "ast_phase4_n_audited": int(ast_p4["n_audited_functions"]),
+        "system_a_smooth_wu_sprung": {
+            "E0": float(bs["E0"]),
+            "bohr_sommerfeld_max_abs_err": float(bs["max_abs_err"]),
+            "wkb_half_integer_rms": float(sch["wkb_half_integer_rms"]),
+            "trace_at_ln2_smooth": float(tr_sm["trace_abs"][idx_ln2]),
+            "trace_at_ln2_zeta": float(tr_zr["trace_abs"][idx_ln2]),
+            "fractal_fit_K": 64,
+            "fractal_eigenvalue_rms": float(ws["final_eigenvalue_rms"]),
+            "fractal_box_dim": float(fa["box_dim"]),
+            "fractal_2_minus_H": float(fa["variation_dim_2_minus_H"]),
+        },
+        "system_b_bbm_bellissard": {
+            "deficiency_indices": list(bell["deficiency_indices"]),
+            "deficiency_adjoint_residual": float(bell["deficiency_adjoint_residual"]),
+            "scaling": bell["scaling"],
+            "hurwitz_bc_abs_at_zero": float(hur["bc_abs_at_zero"]),
+            "hurwitz_max_shift_err": float(hur["max_shift_identity_err"]),
+            "hurwitz_crit_slope_R": float(hur["crit_growth_slope_R"]),
+            "hurwitz_l2_sq_crit_R800": float(hur["l2_sq_crit"][-1]),
+            "hurwitz_l2_sq_conv_R800": float(hur["l2_sq_conv"][-1]),
+        },
+        "system_c_seesaw_and_triad": {
+            "toy_min_eig": float(seesaw["min_eig"]),
+            "toy_max_eig": float(seesaw["max_eig"]),
+            "toy_all_nonneg": bool(seesaw["all_nonneg"]),
+            "triad_architectures": triad,
+        },
+    }
+
+
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     setup_plot_style()
     fig7_summary, battle3_summary = generate_fig7_unconditional_reverse_positivity()
     fig8_summary = generate_fig8_prime_free_emergence_and_conrey_li()
+    fig9_summary = generate_fig9_local_nogo_and_emergence_triad()
     summary = {
         "fig1_resolvent": generate_fig1_resolvent_spectrum(),
         "fig2_phase_berry_keating": generate_fig2_phase_and_berry_keating(),
@@ -1556,6 +1912,7 @@ def main() -> None:
         "fig6_chiral_dirichlet_gue": generate_fig6_chiral_dirichlet_gue(),
         "fig7_unconditional_reverse_positivity": fig7_summary,
         "fig8_prime_free_emergence_and_conrey_li": fig8_summary,
+        "fig9_local_nogo_and_emergence_triad": fig9_summary,
         "battle3_open_frontier": battle3_summary,
     }
     SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -1567,6 +1924,7 @@ def main() -> None:
         "fig4_suzuki_canonical_hamiltonian.pdf": "fig2_suzuki_canonical_hamiltonian.pdf",
         "fig5_omega_zero_von_mangoldt_emergence.pdf": "fig3_omega_zero_von_mangoldt_emergence.pdf",
         "fig7_unconditional_reverse_positivity.pdf": "fig4_unconditional_reverse_positivity.pdf",
+        "fig9_local_nogo_and_emergence_triad.pdf": "fig5_local_nogo_and_emergence_triad.pdf",
     }
     supp_map = {
         "fig1_euler_halfplane_resolvent_spectrum.pdf": "figS1_euler_halfplane_resolvent_spectrum.pdf",
@@ -1579,7 +1937,7 @@ def main() -> None:
     for src_name, dst_name in supp_map.items():
         shutil.copy2(FIG_DIR / src_name, PAPER_SUPP_FIG_DIR / dst_name)
 
-    print(f"\nAll 8 figures, paper PDFs, and {SUMMARY_JSON} generated successfully!")
+    print(f"\nAll 9 figures, paper PDFs, and {SUMMARY_JSON} generated successfully!")
 
 
 if __name__ == "__main__":

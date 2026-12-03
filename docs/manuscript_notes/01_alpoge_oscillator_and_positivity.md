@@ -125,4 +125,4 @@ $$E_{\mathrm{Lag}}(z) := A(z) - i B(z) = \xi\!\left(\tfrac{1}{2} - iz\right) + \
 
 > **“Anthropic / Alpöge 的 Lean 证明并没有直接造出一个本征值为黎曼零点的哈密顿量，但它底层用的恰恰是量子光学里的多模谐振子 Weil 表示、Fock 态矩阵元衰减和 Rallis 跷跷板对偶——用来在秩随 $x^5$ 增长的酉群自守形式晶格上做余体积夹逼，消掉主项拿到 $1/\sqrt{x}$。反过来，一旦它的主定理锁死了零点位置，Lagarias 的 de Branges 空间再生核正定性（无鬼态条件）和 Connes 的 Weil 迹正性就从假设变成了定理，我们甚至可以只用 Euler 乘积收敛区（$\operatorname{Re} s > 1$）的采样点直接拼出紧自伴预解算符矩阵，不靠任何寻根或拟合就把 $14.1347, 21.0220, 25.0109\dots$ 当作本征值算出来；而写成微分方程后，Suzuki–Burnol 的正则哈密顿量之所以难猜，是因为素数通过截断 Hankel Fredholm 行列式在 $a = \sqrt{n}$ 处制造了一连串非解析算术奇点，根本不是初等光滑势函数！”**
 
-接下来在 [STEP2_CANONICAL_HAMILTONIAN_RECONSTRUCTION.md](file:///home/marcelo-group/Desktop/hilbert-polya-lab/notes/STEP2_CANONICAL_HAMILTONIAN_RECONSTRUCTION.md) 与 `code/` 中，我们将把上述三大数学物理现象全部化为高精度可复现计算与严格数值检验。
+接下来在 [05_canonical_hamiltonian_foundations.md](file:///home/marcelo-group/Desktop/hilbert-polya-lab/docs/background_notes/05_canonical_hamiltonian_foundations.md) 与 `src/core/` 中，我们将把上述三大数学物理现象全部化为高精度可复现计算与严格数值检验。

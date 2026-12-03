@@ -2,11 +2,12 @@ import HilbertPolya.Statements
 import HilbertPolya.VonMangoldtLimit
 import HilbertPolya.HermiteBiehlerPositivity
 import HilbertPolya.ReversePositivity
+import HilbertPolya.LocalNoGo
 
 /-!
 # Zero-Axiom-Pollution Audit (`AxiomCheck.lean`)
 
-Verifies that all formalized Phase 2 and Phase 3 theorems depend exclusively on
+Verifies that all formalized Phase 2, Phase 3, and Phase 4 theorems depend exclusively on
 Lean 4's three standard foundational axioms `[propext, Classical.choice, Quot.sound]`,
 with zero `sorryAx` or custom axioms.
 -/
@@ -46,3 +47,19 @@ with zero `sorryAx` or custom axioms.
 #print axioms HilbertPolya.ReversePositivity.one_sub_and_one_add_accretive_of_strict_contraction
 #print axioms HilbertPolya.ReversePositivity.one_sub_and_one_add_injective_of_strict_contraction
 #print axioms HilbertPolya.ReversePositivity.cayley_operator_accretive_of_strict_contraction
+
+#print axioms HilbertPolya.LocalNoGo.tendsto_riemannVonMangoldt_div_rpow_atTop_of_le_one
+#print axioms HilbertPolya.LocalNoGo.tendsto_riemannVonMangoldt_div_rpow_zero_of_one_lt
+#print axioms HilbertPolya.LocalNoGo.riemannVonMangoldt_not_tendsto_div_rpow
+#print axioms HilbertPolya.LocalNoGo.powerLaw_weyl_no_go_littleO
+#print axioms HilbertPolya.LocalNoGo.powerLaw_weyl_no_go_bounded_error
+#print axioms HilbertPolya.LocalNoGo.norm_eq_of_adjoint_comp_self
+#print axioms HilbertPolya.LocalNoGo.not_in_range_of_ker_adjoint
+#print axioms HilbertPolya.LocalNoGo.proper_isometry_no_bounded_inverse
+#print axioms HilbertPolya.LocalNoGo.no_bounded_left_inverse_of_approx_null
+#print axioms HilbertPolya.LocalNoGo.inverse_ratio_unbounded_of_approx_null
+#print axioms HilbertPolya.LocalNoGo.symmetric_no_nonreal_eigenvalue
+#print axioms HilbertPolya.LocalNoGo.deficiency_asymmetry_no_injective_pairing
+#print axioms HilbertPolya.LocalNoGo.adjoint_seesaw_inner_eq_norm_sq
+#print axioms HilbertPolya.LocalNoGo.adjoint_seesaw_inner_nonneg
+#print axioms HilbertPolya.LocalNoGo.multi_channel_gram_nonneg
