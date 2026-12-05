@@ -8,6 +8,7 @@ the Hilbert-Polya Lab (`/home/marcelo-group/Desktop/hilbert-polya-lab/results/`)
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import shutil
@@ -85,6 +86,18 @@ from local_origin_and_nogo import (
     verify_bellissard_diagnostics_suite,
     verify_bellissard_hurwitz_divergence_oracle,
     verify_bohr_sommerfeld_smooth,
+)
+from multichannel_seesaw_reduction import (
+    analyze_coupled_omega_a_trajectory,
+    certify_suzuki_contraction_multichannel_seesaw_iv,
+    compute_channel_growth_staircase,
+    quantify_alpoge_seesaw_multiplicity_barrier,
+)
+from post_grh_infinite_horizon import (
+    summarize_three_regimes_architecture,
+    trace_post_grh_infinite_horizon_trajectory,
+    verify_post_grh_suzuki_innerness_mp,
+    verify_pythagorean_tail_leakage,
 )
 
 
@@ -1897,12 +1910,571 @@ def generate_fig9_local_nogo_and_emergence_triad() -> dict:
     }
 
 
+def generate_fig10_route2_multichannel_seesaw() -> dict:
+    """
+    Generate Figure 10: Route 2 Multi-Channel Seesaw Deflation CAP Beyond p=2 (a = 1.45 > sqrt(2))
+    and Formal Resolution of the a -> +inf / omega -> 0+ "Last Mile".
+    """
+    cert_35 = certify_suzuki_contraction_multichannel_seesaw_iv(a=1.45, omega=0.35)
+    cert_25 = certify_suzuki_contraction_multichannel_seesaw_iv(a=1.45, omega=0.25)
+    stair = compute_channel_growth_staircase(
+        a_grid=[1.15, 1.25, 1.35, 1.45, 1.60, 1.80, 2.00, 2.30, 2.70, 3.20],
+        omega_values=[0.35, 0.25, 0.15, 0.08],
+        k_values=(0, 1, 2, 3, 4, 5),
+        s_cusp_ref=0.20,
+        n_basis=32,
+    )
+    barrier = quantify_alpoge_seesaw_multiplicity_barrier(
+        a_grid=[1.25, 1.35, 1.45, 1.65, 1.90, 2.25, 2.75, 3.40],
+        omega_ref=0.25,
+        s_cusp_ref=0.20,
+        n_basis=32,
+    )
+    traj = analyze_coupled_omega_a_trajectory(
+        a_grid=[1.15, 1.25, 1.35, 1.45, 1.65, 1.90],
+        omega_grid=[0.06, 0.12, 0.20, 0.35],
+        n_basis=24,
+    )
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.8, 10.4))
+    ax_a, ax_b, ax_c, ax_d = axes.flat
+
+    # Panel (a): Unconditional CAP crossing prime p=2 cusp (a = 1.45 > sqrt(2)) via K=3 C^1 Hermite seesaw
+    labels_a = [
+        r"$\omega = 0.35$" + "\n" + r"$a=1.45 > \sqrt{2}$",
+        r"$\omega = 0.25$" + "\n" + r"$a=1.45 > \sqrt{2}$",
+    ]
+    x_pos = np.array([0.0, 0.74])
+    w_bar = 0.18
+    certs = [cert_35, cert_25]
+
+    a_vals = [c.a_subspace_upper_iv for c in certs]
+    dc_vals = [c.d_cusp_schur_upper_iv for c in certs]
+    ds_vals = [c.d_smooth_upper_iv for c in certs]
+    op_vals = [c.op_norm_upper_iv for c in certs]
+
+    ax_a.bar(x_pos - w_bar, a_vals, width=w_bar, color="#2563eb", label=r"Unsplit $a_{\mathrm{ub}} = \|P_U H_{\omega,a} P_U\|_2$")
+    ax_a.bar(x_pos, dc_vals, width=w_bar, color="#f59e0b", label=r"Complement cusp $\|H_{\mathrm{cusp}}\|_{\mathrm{Schur}}$")
+    ax_a.bar(x_pos, ds_vals, width=w_bar, bottom=dc_vals, color="#10b981", alpha=0.88, label=r"Complement smooth $\|Q_U H_s Q_U\|_2$")
+    ax_a.bar(x_pos + w_bar, op_vals, width=w_bar, color="#7c3aed", label=r"Seesaw closure $\|H_{\omega,a}\|_2 \leq \mathrm{op}_{\mathrm{ub}} < 1$")
+    ax_a.axhline(1.0, color="#dc2626", linestyle="--", linewidth=1.4, label=r"Critical threshold $\|H\| = 1$")
+
+    def _fmt_sci(val: float) -> str:
+        exp = int(math.floor(math.log10(abs(val))))
+        mant = val / (10.0 ** exp)
+        return rf"{mant:.2f}\times 10^{{{exp}}}"
+
+    for xi, c in zip(x_pos, certs):
+        ax_a.text(
+            xi + w_bar * 0.4,
+            1.028,
+            rf"$\mathrm{{margin}} = +{_fmt_sci(c.margin_below_one_iv)}$" + "\n" + rf"$b/b_{{\mathrm{{crit}}}} = {c.b_coupling_upper_iv / c.b_crit_upper_iv:.2f}$",
+            ha="center",
+            va="bottom",
+            fontsize=7.3,
+            color="#4c1d95",
+            bbox={"boxstyle": "round,pad=0.20", "facecolor": "#f5f3ff", "edgecolor": "#c4b5fd"},
+        )
+        ax_a.text(xi, c.d_compl_upper_iv + 0.015, rf"$d={c.d_compl_upper_iv:.3f}$", ha="center", va="bottom", fontsize=7.3, color="#065f46")
+
+    # Zoom inset placed in empty right column (zero overlap with vertical bars or tick labels)
+    ax_ins_a = ax_a.inset_axes([0.66, 0.14, 0.31, 0.45])
+    mids_ins = [1.0 - c.op_norm_upper_iv for c in certs]
+    ax_ins_a.barh([0, 1], mids_ins, height=0.50, color=["#2563eb", "#7c3aed"], alpha=0.88)
+    ax_ins_a.set_xscale("log")
+    ax_ins_a.set_xlim(4e-6, 6e-4)
+    ax_ins_a.set_yticks([0, 1])
+    yt_labels = ax_ins_a.set_yticklabels([r"$\omega=0.35$", r"$\omega=0.25$"], fontsize=6.9)
+    for lbl in yt_labels:
+        lbl.set_bbox({"facecolor": "white", "edgecolor": "none", "pad": 1.0})
+    ax_ins_a.set_xlabel(r"Certified margin $1 - \mathrm{op}_{\mathrm{ub}}$", fontsize=7.2)
+    ax_ins_a.set_title(r"Zero-RH Margin Below $1$", fontsize=7.5, pad=2.5)
+    ax_ins_a.tick_params(axis="both", labelsize=7.0, pad=2.0)
+    ax_ins_a.grid(True, which="both", alpha=0.25)
+
+    ax_a.set_xticks(x_pos)
+    ax_a.set_xticklabels(labels_a)
+    ax_a.set_xlim(-0.32, 2.08)
+    ax_a.set_ylim(0.0, 1.40)
+    ax_a.set_ylabel("Operator norm upper bound (mpmath.iv)")
+    ax_a.set_title(r"(a) Unconditional CAP Crossing $p=2$ ($a=1.45 > \sqrt{2}$, $K=3$)")
+    ax_a.legend(loc="upper center", ncol=2, fontsize=6.8, framealpha=0.95)
+    ax_a.grid(True, axis="y", alpha=0.25)
+
+    # Panel (b): Courant-Fischer Fixed-K Ceiling & K_min(a) Staircase
+    rows_w25 = stair["staircases_by_omega"]["0.25"]
+    a_st = np.array([r["a"] for r in rows_w25], dtype=float)
+    col_k = {0: "#dc2626", 1: "#d97706", 3: "#2563eb", 5: "#059669"}
+    for kv in (0, 1, 3, 5):
+        ys = [r["courant_fischer_ceilings"][str(kv)] for r in rows_w25]
+        lbl = rf"$K={kv}$: $|\lambda_{{{kv+1}}}(H_{{0.25,a}})|$"
+        ax_b.plot(a_st, ys, "o-", color=col_k[kv], linewidth=1.7, markersize=4.5, label=lbl)
+
+    ax_b.axhline(0.80, color="#64748b", linestyle=":", linewidth=1.2, label=r"Complement ceiling $1 - s_{\mathrm{cusp}} = 0.80$")
+    ax_b.axvline(math.sqrt(2.0), color="#7c3aed", linestyle="--", linewidth=1.2, label=r"First prime $a=\sqrt{2}\approx 1.414$")
+    ax_b.axvline(math.sqrt(3.0), color="#475569", linestyle="-.", linewidth=1.0, label=r"$a=\sqrt{3}\approx 1.732$")
+    ax_b.set_xlim(1.10, 3.25)
+    ax_b.set_ylim(0.48, 1.03)
+    ax_b.set_xlabel(r"Truncation radius $a$ ($L = \ln a$)")
+    ax_b.set_ylabel(r"Fixed-$K$ lower bound $|\lambda_{K+1}(H_{\omega,a})|$")
+    ax_b.set_title("(b) Courant\u2013Fischer Fixed-$K$ Obstruction & " + r"$K_{\min}(a) \to +\infty$")
+
+    # Place inset strictly below y = 0.80 (top edge at ~0.46 < 0.58) so no line crosses y-label
+    ax_b_ins = ax_b.inset_axes([0.58, 0.11, 0.39, 0.34])
+    ax_b_ins.patch.set_facecolor("white")
+    for om_s, col_o in [("0.35", "#2563eb"), ("0.25", "#7c3aed"), ("0.15", "#dc2626")]:
+        rows_o = stair["staircases_by_omega"][om_s]
+        ax_b_ins.step(
+            [r["a"] for r in rows_o],
+            [r["k_min_cusp"] for r in rows_o],
+            where="post",
+            color=col_o,
+            linewidth=1.5,
+            label=rf"$\omega={om_s}$",
+        )
+    ax_b_ins.set_xlabel(r"$a$", fontsize=7.0, labelpad=1.0)
+    ax_b_ins.set_ylabel(r"$K_{\min}(a)$", fontsize=7.0, labelpad=1.5)
+    ax_b_ins.set_title(r"Required Channels ($|\lambda_k| \geq 0.80$)", fontsize=7.3, pad=2.0)
+    ax_b_ins.tick_params(axis="both", labelsize=6.8)
+    ax_b_ins.legend(loc="upper left", fontsize=6.4, framealpha=0.94)
+    ax_b_ins.grid(True, alpha=0.25)
+    ax_b.legend(loc="lower left", fontsize=6.8, framealpha=0.95)
+    ax_b.grid(True, alpha=0.25)
+
+    # Panel (c): Alpoge grh-lean seesaw r asymp x^5 vs Route 2 K_min(a) (cropped to x <= 1200 to prevent y-crush)
+    fin_b = barrier["finite_a_comparison"]
+    asy_b = [r for r in barrier["asymptotic_scaling_curve"] if r["x"] <= 1200.0]
+    x_asy = np.array([r["x"] for r in asy_b], dtype=float)
+    r_x5 = np.array([r["alpoge_rank_x5"] for r in asy_b], dtype=float)
+    m_x = np.array([r["alpoge_modulus_x_half_minus_8eps"] for r in asy_b], dtype=float)
+    k_log = np.array([r["route2_approx_k_asymptotic_log"] for r in asy_b], dtype=float)
+
+    ax_c.loglog(x_asy, r_x5, "--", color="#dc2626", linewidth=1.8, label=r"Alpöge grh-lean covolume $r(x) = x^5$")
+    ax_c.loglog(x_asy, m_x, "-.", color="#d97706", linewidth=1.7, label=r"grh-lean modulus $m(x) = x^{1/2 - 8\varepsilon}$ ($\varepsilon=1/32$)")
+    ax_c.loglog(x_asy, k_log, ":", color="#2563eb", linewidth=1.6, label=r"Route 2 logarithmic envelope $K_{\min} \sim \ln x$")
+    ax_c.loglog(
+        [r["x_prime_cutoff"] for r in fin_b],
+        [max(1, r["route2_k_min"]) for r in fin_b],
+        "o-",
+        color="#1d4ed8",
+        markersize=5.2,
+        linewidth=1.8,
+        label=r"Empirical Route 2 $K_{\min}(x=a^2, \omega=0.25)$",
+    )
+    ax_c.axhline(3.0, color="#059669", linestyle="--", linewidth=1.2)
+    ax_c.annotate(
+        r"Fixed $K=3$ ceiling (fails for $x \geq 3$)",
+        xy=(70.0, 3.0),
+        xytext=(120.0, 120.0),
+        ha="center",
+        va="center",
+        fontsize=7.3,
+        color="#065f46",
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": "#ecfdf5", "edgecolor": "#6ee7b7"},
+        arrowprops={"arrowstyle": "->", "color": "#059669", "lw": 1.1},
+    )
+    ax_c.set_ylim(0.45, 5.0e15)
+    ax_c.set_xlabel(r"Arithmetic cutoff $x = a^2 = e^{2L}$")
+    ax_c.set_ylabel(r"Auxiliary rank / multiplicity")
+    ax_c.set_title(r"(c) Seesaw Multiplicity Scaling vs. grh-lean ($r \asymp x^5$)")
+    ax_c.legend(loc="upper left", fontsize=7.1, framealpha=0.95)
+    ax_c.grid(True, which="both", alpha=0.25)
+
+    # Panel (d): Coupled (omega -> 0+, a -> +inf) double limit & K_1 signature inset
+    cols_om = {0.35: "#2563eb", 0.20: "#059669", 0.12: "#d97706", 0.06: "#dc2626"}
+    for omv in traj["omega_grid"]:
+        pts = [r for r in traj["grid_records"] if abs(r["omega"] - omv) < 1e-9]
+        ax_d.semilogy(
+            [p["a"] for p in pts],
+            [max(1e-16, p["spectral_gap_1_minus_norm"]) for p in pts],
+            "o-",
+            color=cols_om[round(omv, 2)],
+            linewidth=1.8,
+            markersize=4.8,
+            label=rf"$\omega = {omv:.2f}$",
+        )
+    ax_d.axvline(1.45, color="#7c3aed", linestyle="--", linewidth=1.2, label=r"Route 2 CAP benchmark $a = 1.45$")
+    ax_d.set_xlim(1.12, 1.96)
+    ax_d.set_ylim(2e-13, 0.25)
+    ax_d.set_xlabel(r"Truncation radius $a$")
+    ax_d.set_ylabel(r"Spectral contraction gap $1 - \|H_{\omega,a}\|_2$")
+    ax_d.set_title(r"(d) Coupled $(\omega \to 0^+, a \to +\infty)$ Exponential Gap Closure")
+
+    # Place inset high & right ([0.63, 0.60, 0.34, 0.34]) completely above all falling gap curves
+    ax_d_ins = ax_d.inset_axes([0.63, 0.60, 0.34, 0.34])
+    ax_d_ins.patch.set_facecolor("white")
+    k1_rows = traj["k1_growth_by_a"]
+    ax_d_ins.semilogy(
+        [r["a"] for r in k1_rows],
+        [abs(r["K_pp_max_eig"]) for r in k1_rows],
+        "s-",
+        color="#2563eb",
+        markersize=3.6,
+        label=r"$|\lambda_{\max}(K_{1,++})|$ ($<0$)",
+    )
+    ax_d_ins.semilogy(
+        [r["a"] for r in k1_rows],
+        [r["K_mm_min_eig"] for r in k1_rows],
+        "^-",
+        color="#dc2626",
+        markersize=3.6,
+        label=r"$\lambda_{\min}(K_{1,--})$ ($>0$)",
+    )
+    ax_d_ins.set_ylim(5e-12, 2.0)
+    ax_d_ins.set_xlabel(r"$a$", fontsize=6.8, labelpad=1.0)
+    ax_d_ins.set_ylabel(r"$K_1$ push", fontsize=6.8, labelpad=1.5)
+    ax_d_ins.set_title(r"Comb Derivative Decay ($a\uparrow$)", fontsize=7.1, pad=2.0)
+    ax_d_ins.tick_params(axis="both", labelsize=6.6)
+    ax_d_ins.legend(loc="lower left", fontsize=6.0, framealpha=0.94)
+    ax_d_ins.grid(True, which="both", alpha=0.25)
+
+    ax_d.legend(loc="lower left", fontsize=7.4, framealpha=0.95)
+    ax_d.grid(True, which="both", alpha=0.25)
+
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        fig.savefig(FIG_DIR / f"fig10_route2_multichannel_seesaw.{ext}")
+    plt.close(fig)
+
+    return {
+        "cert_a145_w035": {
+            "a": cert_35.a,
+            "omega": cert_35.omega,
+            "k_channels": cert_35.k_channels,
+            "a_subspace_upper_iv": cert_35.a_subspace_upper_iv,
+            "b_coupling_upper_iv": cert_35.b_coupling_upper_iv,
+            "b_crit_upper_iv": cert_35.b_crit_upper_iv,
+            "d_cusp_schur_upper_iv": cert_35.d_cusp_schur_upper_iv,
+            "d_galerkin_def_upper_iv": cert_35.d_galerkin_def_upper_iv,
+            "d_smooth_upper_iv": cert_35.d_smooth_upper_iv,
+            "d_compl_upper_iv": cert_35.d_compl_upper_iv,
+            "op_norm_upper_iv": cert_35.op_norm_upper_iv,
+            "margin_below_one_iv": cert_35.margin_below_one_iv,
+            "is_certified_lt_one": cert_35.is_certified_lt_one,
+            "sigma_proj_compl_iv": cert_35.sigma_proj_compl_iv,
+            "gram_error_frob_iv": cert_35.gram_error_frob_iv,
+        },
+        "cert_a145_w025": {
+            "a": cert_25.a,
+            "omega": cert_25.omega,
+            "k_channels": cert_25.k_channels,
+            "a_subspace_upper_iv": cert_25.a_subspace_upper_iv,
+            "b_coupling_upper_iv": cert_25.b_coupling_upper_iv,
+            "b_crit_upper_iv": cert_25.b_crit_upper_iv,
+            "d_cusp_schur_upper_iv": cert_25.d_cusp_schur_upper_iv,
+            "d_galerkin_def_upper_iv": cert_25.d_galerkin_def_upper_iv,
+            "d_smooth_upper_iv": cert_25.d_smooth_upper_iv,
+            "d_compl_upper_iv": cert_25.d_compl_upper_iv,
+            "op_norm_upper_iv": cert_25.op_norm_upper_iv,
+            "margin_below_one_iv": cert_25.margin_below_one_iv,
+            "is_certified_lt_one": cert_25.is_certified_lt_one,
+            "sigma_proj_compl_iv": cert_25.sigma_proj_compl_iv,
+            "gram_error_frob_iv": cert_25.gram_error_frob_iv,
+        },
+        "staircase_w025": rows_w25,
+        "alpoge_comparison": barrier["finite_a_comparison"],
+        "coupled_trajectory_k1": traj["k1_growth_by_a"],
+        "coupled_trajectory_grid": traj["grid_records"],
+    }
+
+
+def generate_fig11_post_grh_infinite_horizon() -> dict:
+    """
+    Generate Figure 11 (paper main Fig. 7): Direction A post-GRH global infinite-horizon
+    closure connecting Statements.RiemannZetaZerosOnLine to ||H_{omega,a}|| < 1 for all a > 0.
+    """
+    print("[Fig 11 / Main Fig 7] Verifying 50-digit innerness, Pythagorean tail leakage, and a -> 12 streaming ...")
+    with mp.workdps(45):
+        zeros_5_exact = [float(mp.im(mp.zetazero(k))) for k in range(1, 6)]
+    u_plot = np.unique(np.concatenate([np.linspace(0.0, 35.0, 141), np.asarray(zeros_5_exact, dtype=float)])).tolist()
+    inner_res = verify_post_grh_suzuki_innerness_mp(
+        omega_list=(0.25,),
+        u_grid=u_plot,
+        v_levels=(0.0, 0.25, 0.60),
+        n_zeros_check=5,
+        dps=45,
+    )
+    tail_25 = verify_pythagorean_tail_leakage(
+        a_list=(1.10, 1.15, 1.25, 1.35, 1.45, 1.55),
+        omega=0.25,
+        n_basis=24,
+        u_tail_span=3.2,
+    )
+    tail_75 = verify_pythagorean_tail_leakage(
+        a_list=(1.10, 1.15, 1.25, 1.35, 1.45, 1.55),
+        omega=0.75,
+        n_basis=24,
+        u_tail_span=3.2,
+    )
+    traj = trace_post_grh_infinite_horizon_trajectory(
+        a_resolved=(1.05, 1.15, 1.25, 1.35, 1.45, 1.65, 1.85, 2.0, 2.5, 3.0, 4.0, 5.0),
+        a_asymptotic=(8.0, 12.0),
+        omega_list=(0.25, 0.35, 0.75),
+        n_basis=16,
+        quad_s=160,
+    )
+    regimes = summarize_three_regimes_architecture()
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.8, 10.2), constrained_layout=True)
+    ax_a, ax_b = axes[0, 0], axes[0, 1]
+    ax_c, ax_d = axes[1, 0], axes[1, 1]
+
+    # Panel (a): Critical-strip Suzuki innerness |Theta_0.25(u + i v)|
+    in25 = inner_res["by_omega"]["0.25"]
+    u_arr = np.asarray(inner_res["u_grid"], dtype=float)
+    ax_a.plot(u_arr, in25["uhp_curves"]["0.00"], "--", color="#334155", linewidth=1.6, label=r"$v = 0$ ($|\Theta_{0.25}(u)| = 1$)")
+    ax_a.plot(u_arr, in25["uhp_curves"]["0.60"], "-", color="#2563eb", linewidth=1.8, label=r"$v = 0.60$ ($\max|\Theta| < 1$)")
+    ax_a.plot(u_arr, in25["uhp_curves"]["0.25"], "-", color="#dc2626", linewidth=1.8, label=r"$v = 0.25$ ($\operatorname{Im} z = \omega$)")
+
+    zeros_5 = inner_res["gamma_zeros"][:5]
+    for idx_z, gam in enumerate(zeros_5):
+        ax_a.axvline(gam, color="#7c3aed", linestyle=":", linewidth=1.0, alpha=0.65)
+        ax_a.text(
+            gam,
+            1.04,
+            rf"$\gamma_{idx_z + 1}$",
+            ha="center",
+            va="bottom",
+            fontsize=7.3,
+            color="#5b21b6",
+            bbox={"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.92},
+        )
+    bdry_err_a = float(in25["max_boundary_unimodular_err"])
+    if bdry_err_a > 0.0:
+        exp_a = int(math.floor(math.log10(bdry_err_a)))
+        mant_a = bdry_err_a / (10.0 ** exp_a)
+        err_tex = rf"\leq {mant_a:.1f}\times 10^{{{exp_a}}}"
+    else:
+        err_tex = r"= 0"
+    ax_a.text(
+        0.03,
+        0.97,
+        rf"Post-GRH $\omega=0.25 < 1/2$: unimodular err ${err_tex}$",
+        transform=ax_a.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7.3,
+        color="#1e293b",
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1"},
+    )
+    ax_a.set_xlim(0.0, 35.0)
+    ax_a.set_ylim(-0.04, 1.24)
+    ax_a.set_xlabel(r"Spectral frequency $u = \operatorname{Re}(z)$")
+    ax_a.set_ylabel(r"Inner ratio $|\Theta_{0.25}(u + i v)|$")
+    ax_a.set_title(r"(a) Post-GRH Critical-Strip Innerness ($|\Theta_\omega(z)| < 1$)")
+    ax_a.legend(loc="lower left", fontsize=7.2, framealpha=0.95)
+    ax_a.grid(True, alpha=0.25)
+
+    # Panel (b): Suzuki Lemmas 4.3-4.4 Pythagorean Tail Leakage
+    a_tail_25 = np.array([r["a"] for r in tail_25], dtype=float)
+    miss_25 = np.array([max(1e-12, r["theoretical_missing_energy"]) for r in tail_25], dtype=float)
+    cap_25 = np.array([max(1e-12, r["tail_energy_captured"]) for r in tail_25], dtype=float)
+    a_tail_75 = np.array([r["a"] for r in tail_75], dtype=float)
+    miss_75 = np.array([max(1e-12, r["theoretical_missing_energy"]) for r in tail_75], dtype=float)
+    cap_75 = np.array([max(1e-12, r["tail_energy_captured"]) for r in tail_75], dtype=float)
+
+    ax_b.semilogy(a_tail_75, miss_75, "o-", color="#2563eb", linewidth=1.8, markersize=5.0, label=r"$\omega=0.75$ missing $1 - \|H_{\omega,a} f_1\|_2^2$")
+    ax_b.semilogy(a_tail_75, cap_75, "s--", color="#60a5fa", linewidth=1.6, markersize=4.5, label=r"$\omega=0.75$ external tail $\int_a^{a e^{3.2}} |H_\omega f_1|^2$")
+    ax_b.semilogy(a_tail_25, miss_25, "o-", color="#dc2626", linewidth=1.8, markersize=5.0, label=r"$\omega=0.25$ missing $1 - \|H_{\omega,a} f_1\|_2^2$")
+    ax_b.semilogy(a_tail_25, cap_25, "^--", color="#f59e0b", linewidth=1.6, markersize=4.8, label=r"$\omega=0.25$ external tail $\int_a^{a e^{3.2}} |H_\omega f_1|^2$")
+
+    ax_b.text(
+        0.04,
+        0.06,
+        r"Pythagorean balance $\forall a > 0$:" + "\n" + r"$\|H_{\omega,a} f_1\|_2^2 + \|(I - P_a) H_\omega f_1\|_2^2 = 1$" + "\n" + r"Non-compact tail $> 0 \Rightarrow \|H_{\omega,a}\| < 1$",
+        transform=ax_b.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=7.3,
+        color="#7c2d12",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#fff7ed", "edgecolor": "#fdba74"},
+    )
+    ax_b.set_xlim(1.07, 1.58)
+    ax_b.set_ylim(1e-7, 2.5)
+    ax_b.set_xlabel(r"Truncation radius $a$ ($L = \ln a$)")
+    ax_b.set_ylabel(r"Isometric tail leakage energy")
+    ax_b.set_title(r"(b) Paley–Wiener Non-Compact Tail Leakage ($\omega=0.25, 0.75$)")
+    ax_b.legend(loc="upper right", fontsize=7.1, framealpha=0.96)
+    ax_b.grid(True, which="both", alpha=0.25)
+
+    # Panel (c): Global Infinite-Horizon Contraction Gaps out to a = 5.0 (inset log10 m_omega)
+    colors_c = {"0.25": "#dc2626", "0.35": "#d97706", "0.75": "#2563eb"}
+    markers_c = {"0.25": "o", "0.35": "s", "0.75": "^"}
+    for w_key in ("0.75", "0.35", "0.25"):
+        rows_r = traj["trajectories"][w_key]["resolved_rows"]
+        a_r = [r["a"] for r in rows_r]
+        g_r = [max(1e-16, r["spectral_gap"]) for r in rows_r]
+        ax_c.semilogy(
+            a_r,
+            g_r,
+            f"{markers_c[w_key]}-",
+            color=colors_c[w_key],
+            linewidth=1.7,
+            markersize=4.5,
+            label=rf"$\omega = {w_key}$ ($1 - \|H_{{\omega,a}}^{{(16)}}\|_2 > 0$)",
+        )
+
+    for p_val, lbl_p in ((2, r"$\sqrt{2}$"), (5, r"$\sqrt{5}$"), (11, r"$\sqrt{11}$"), (23, r"$\sqrt{23}$")):
+        xp = math.sqrt(p_val)
+        ax_c.axvline(xp, color="#94a3b8", linestyle=":", linewidth=0.9, alpha=0.8)
+        ax_c.text(xp, 0.70, lbl_p, ha="center", va="center", fontsize=6.9, color="#475569", bbox={"boxstyle": "round,pad=0.10", "facecolor": "white", "edgecolor": "none", "alpha": 0.85})
+    ax_c.axvline(math.sqrt(3.0), color="#94a3b8", linestyle=":", linewidth=0.9, alpha=0.8)
+
+    ax_c.axhline(2.22e-16, color="#475569", linestyle="--", linewidth=1.2)
+    ax_c.text(1.09, 6.0e-16, r"IEEE-754 float64 horizon ($2.22 \times 10^{-16}$); Lean 4 extends $\forall a \to +\infty$", fontsize=7.0, color="#334155", va="bottom", ha="left")
+
+    # Inset: Fredholm ratio log10 m_omega(a) > 0 across resolved a in [1.05, 5.0]
+    ax_c_ins = ax_c.inset_axes([0.55, 0.52, 0.42, 0.38])
+    for w_key in ("0.75", "0.35", "0.25"):
+        rows_r = traj["trajectories"][w_key]["resolved_rows"]
+        ax_c_ins.plot(
+            [r["a"] for r in rows_r],
+            [r["log10_m_omega"] for r in rows_r],
+            f"{markers_c[w_key]}-",
+            color=colors_c[w_key],
+            linewidth=1.3,
+            markersize=3.2,
+            label=rf"$\omega={w_key}$",
+        )
+    ax_c_ins.set_xlabel(r"$a$", fontsize=7.2, labelpad=1.0)
+    ax_c_ins.set_ylabel(r"$\log_{10} m_\omega(a)$", fontsize=7.2, labelpad=1.0)
+    ax_c_ins.set_title(r"Galerkin Ratio $\log_{10} m_\omega^{(16)}(a) > 0$", fontsize=7.2, pad=2.5)
+    ax_c_ins.tick_params(axis="both", labelsize=6.8)
+    ax_c_ins.grid(True, alpha=0.25)
+
+    ax_c.set_xlim(1.0, 5.15)
+    ax_c.set_ylim(1e-16, 1.5)
+    ax_c.set_xlabel(r"Truncation radius $a$ (primes $p=2\dots 23$; streaming verified to $a=12$, $34$ primes)")
+    ax_c.set_ylabel(r"Contraction gap $1 - \|H_{\omega,a}^{(16)}\|_2$")
+    ax_c.set_title(r"(c) Global Infinite-Horizon Gaps & Canonical Ratio $m_\omega(a)$")
+    ax_c.legend(loc="lower left", bbox_to_anchor=(0.01, 0.09), fontsize=7.1, framealpha=0.95)
+    ax_c.grid(True, which="both", alpha=0.25)
+
+    # Panel (d): Three-Regime Parameter-Plane Architectural Closure Map
+    ax_d.axhspan(0.50, 1.00, xmin=0.0, xmax=1.0, facecolor="#dbeafe", alpha=0.55)
+    ax_d.fill_between([1.0, 1.35], 0.0, 0.50, facecolor="#fef3c7", edgecolor="#d97706", linewidth=1.2, alpha=0.75)
+    ax_d.fill_between([1.35, 1.45], 0.0, 0.50, facecolor="#ddd6fe", edgecolor="#7c3aed", linewidth=1.2, alpha=0.82)
+    ax_d.fill_between([1.45, 25.0], 0.0, 0.50, facecolor="#dcfce7", edgecolor="#059669", linewidth=1.2, alpha=0.60, hatch="//")
+
+    ax_d.axhline(0.50, color="#1d4ed8", linestyle="-", linewidth=1.8)
+    ax_d.axvline(math.sqrt(2.0), color="#7c3aed", linestyle="--", linewidth=1.5)
+    ax_d.axvline(1.45, color="#059669", linestyle="-.", linewidth=1.4)
+
+    ax_d.text(5.2, 0.75, r"Unconditional $\omega \geq 1/2$: Zero-RH $\Theta_\omega$ inner ($\forall a \to +\infty$)", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#1e3a8a", bbox={"boxstyle": "round,pad=0.28", "facecolor": "white", "edgecolor": "#93c5fd", "alpha": 0.94})
+    ax_d.text(1.15, 0.25, r"Zero-RH CAP $\leq 1.35$", ha="center", va="center", fontsize=6.9, color="#92400e", rotation=90, bbox={"boxstyle": "round,pad=0.16", "facecolor": "white", "edgecolor": "#fcd34d", "alpha": 0.95})
+    ax_d.annotate(
+        r"Route 2 $K=3$ CAP ($a=1.45$)",
+        xy=(1.40, 0.10),
+        xytext=(2.40, 0.07),
+        ha="left",
+        va="center",
+        fontsize=7.0,
+        color="#4c1d95",
+        bbox={"boxstyle": "round,pad=0.18", "facecolor": "#f5f3ff", "edgecolor": "#c4b5fd"},
+        arrowprops={"arrowstyle": "->", "color": "#7c3aed", "lw": 1.1},
+    )
+    ax_d.text(6.4, 0.29, "Direction A: GlobalInfiniteHorizon.lean\n" + r"$\mathrm{RiemannZetaZerosOnLine} \Rightarrow$" + "\n" + r"$\forall \omega > 0,\ \forall a \in (0,+\infty),\ \|H_{\omega,a}\| < 1$ & $I \pm H_{\omega,a}$ inv." + "\n" + r"(Resolves Regime II $K_{\min} \to +\infty$ ceiling)", ha="center", va="center", fontsize=7.5, color="#065f46", bbox={"boxstyle": "round,pad=0.32", "facecolor": "white", "edgecolor": "#6ee7b7", "alpha": 0.95})
+    ax_d.annotate(
+        r"$p=2$ ($\sqrt{2}$)",
+        xy=(math.sqrt(2.0), 0.89),
+        xytext=(2.30, 0.91),
+        ha="left",
+        va="center",
+        fontsize=7.2,
+        color="#6d28d9",
+        bbox={"boxstyle": "round,pad=0.18", "facecolor": "white", "edgecolor": "#ddd6fe"},
+        arrowprops={"arrowstyle": "->", "color": "#7c3aed", "lw": 1.1},
+    )
+
+    ax_d.set_xscale("log")
+    ax_d.set_xlim(1.0, 20.0)
+    ax_d.set_xticks([1.0, 1.41421356, 2.0, 3.0, 5.0, 8.0, 12.0, 20.0])
+    ax_d.set_xticklabels(["1", r"$\sqrt{2}$", "2", "3", "5", "8", "12", r"$20\to\infty$"])
+    ax_d.set_ylim(0.0, 1.0)
+    ax_d.set_xlabel(r"Truncation radius $a$ (log scale across $a \to +\infty$)")
+    ax_d.set_ylabel(r"Critical-strip parameter $\omega > 0$")
+    ax_d.set_title(r"(d) Three-Regime Architecture: Zero-RH CAP vs. Post-GRH Closure")
+    ax_d.grid(True, which="both", alpha=0.22)
+
+    png_path = FIG_DIR / "fig11_post_grh_infinite_horizon.png"
+    pdf_path = FIG_DIR / "fig11_post_grh_infinite_horizon.pdf"
+    fig.savefig(png_path, dpi=300)
+    fig.savefig(pdf_path)
+    plt.close(fig)
+
+    return {
+        "innerness_summary": {
+            "overall_max_boundary_err": inner_res["overall_max_boundary_err"],
+            "overall_max_uhp_norm": inner_res["overall_max_uhp_norm"],
+            "overall_max_hadamard_err": inner_res["overall_max_hadamard_err"],
+        },
+        "pythagorean_tail_w025": tail_25,
+        "pythagorean_tail_w075": tail_75,
+        "horizon_trajectory": {
+            "max_resolved_norm": traj["max_resolved_norm"],
+            "min_resolved_gap": traj["min_resolved_gap"],
+            "max_asymptotic_saturation_err": traj["max_asymptotic_saturation_err"],
+            "vmhwm_mib": traj["vmhwm_mib"],
+            "trajectories": traj["trajectories"],
+        },
+        "three_regimes": regimes,
+    }
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate Hilbert-Polya publication figures.")
+    parser.add_argument(
+        "--only-fig10",
+        action="store_true",
+        help="Generate only Figure 10 (Route 2 multi-channel seesaw) and merge into benchmark_summary.json.",
+    )
+    parser.add_argument(
+        "--only-fig11",
+        action="store_true",
+        help="Generate only Figure 11 (Direction A post-GRH infinite horizon) and merge into benchmark_summary.json.",
+    )
+    args = parser.parse_args()
+
     FIG_DIR.mkdir(parents=True, exist_ok=True)
+    PAPER_MAIN_FIG_DIR.mkdir(parents=True, exist_ok=True)
+    PAPER_SUPP_FIG_DIR.mkdir(parents=True, exist_ok=True)
     setup_plot_style()
+
+    if args.only_fig10:
+        fig10_summary = generate_fig10_route2_multichannel_seesaw()
+        if SUMMARY_JSON.exists():
+            summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
+        else:
+            summary = {}
+        summary["fig10_route2_multichannel_seesaw"] = fig10_summary
+        SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        shutil.copy2(
+            FIG_DIR / "fig10_route2_multichannel_seesaw.pdf",
+            PAPER_MAIN_FIG_DIR / "fig6_route2_multichannel_seesaw.pdf",
+        )
+        print(f"\nFigure 10, paper main fig6 PDF, and {SUMMARY_JSON} updated successfully!")
+        return
+
+    if args.only_fig11:
+        fig11_summary = generate_fig11_post_grh_infinite_horizon()
+        if SUMMARY_JSON.exists():
+            summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
+        else:
+            summary = {}
+        summary["fig11_post_grh_infinite_horizon"] = fig11_summary
+        SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        shutil.copy2(
+            FIG_DIR / "fig11_post_grh_infinite_horizon.pdf",
+            PAPER_MAIN_FIG_DIR / "fig7_post_grh_infinite_horizon.pdf",
+        )
+        print(f"\nFigure 11, paper main fig7 PDF, and {SUMMARY_JSON} updated successfully!")
+        return
+
     fig7_summary, battle3_summary = generate_fig7_unconditional_reverse_positivity()
     fig8_summary = generate_fig8_prime_free_emergence_and_conrey_li()
     fig9_summary = generate_fig9_local_nogo_and_emergence_triad()
+    fig10_summary = generate_fig10_route2_multichannel_seesaw()
+    fig11_summary = generate_fig11_post_grh_infinite_horizon()
     summary = {
         "fig1_resolvent": generate_fig1_resolvent_spectrum(),
         "fig2_phase_berry_keating": generate_fig2_phase_and_berry_keating(),
@@ -1913,18 +2485,20 @@ def main() -> None:
         "fig7_unconditional_reverse_positivity": fig7_summary,
         "fig8_prime_free_emergence_and_conrey_li": fig8_summary,
         "fig9_local_nogo_and_emergence_triad": fig9_summary,
+        "fig10_route2_multichannel_seesaw": fig10_summary,
+        "fig11_post_grh_infinite_horizon": fig11_summary,
         "battle3_open_frontier": battle3_summary,
     }
     SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
-    PAPER_MAIN_FIG_DIR.mkdir(parents=True, exist_ok=True)
-    PAPER_SUPP_FIG_DIR.mkdir(parents=True, exist_ok=True)
     main_map = {
         "fig6_chiral_dirichlet_gue_spectrum.pdf": "fig1_chiral_dirichlet_gue_spectrum.pdf",
         "fig4_suzuki_canonical_hamiltonian.pdf": "fig2_suzuki_canonical_hamiltonian.pdf",
         "fig5_omega_zero_von_mangoldt_emergence.pdf": "fig3_omega_zero_von_mangoldt_emergence.pdf",
         "fig7_unconditional_reverse_positivity.pdf": "fig4_unconditional_reverse_positivity.pdf",
         "fig9_local_nogo_and_emergence_triad.pdf": "fig5_local_nogo_and_emergence_triad.pdf",
+        "fig10_route2_multichannel_seesaw.pdf": "fig6_route2_multichannel_seesaw.pdf",
+        "fig11_post_grh_infinite_horizon.pdf": "fig7_post_grh_infinite_horizon.pdf",
     }
     supp_map = {
         "fig1_euler_halfplane_resolvent_spectrum.pdf": "figS1_euler_halfplane_resolvent_spectrum.pdf",
@@ -1937,7 +2511,7 @@ def main() -> None:
     for src_name, dst_name in supp_map.items():
         shutil.copy2(FIG_DIR / src_name, PAPER_SUPP_FIG_DIR / dst_name)
 
-    print(f"\nAll 9 figures, paper PDFs, and {SUMMARY_JSON} generated successfully!")
+    print(f"\nAll 11 figures, paper PDFs, and {SUMMARY_JSON} generated successfully!")
 
 
 if __name__ == "__main__":

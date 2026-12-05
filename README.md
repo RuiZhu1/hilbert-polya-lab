@@ -1,25 +1,27 @@
 # Hilbert–Pólya Lab (`hilbert-polya-lab`)
 
-**Chiral Dirichlet Resolvents, Singular $\omega \to 0^+$ Renormalization, Unconditional Block-Schur Contraction Bounds, and the Local Origin Mystery**  
+**Chiral Dirichlet Resolvents, Singular $\omega \to 0^+$ Renormalization, Unconditional Multi-Channel Seesaw Contraction Beyond $a = \sqrt{2}$, Origin Mystery, and Post-GRH Infinite-Horizon Closure**  
 *Paired Arbitrary-Precision Spectral / Interval Algorithms (`mpmath`, `mpmath.iv`) and Zero-`sorry` Lean 4 (`v4.35.0`) Formal Verification*
 
 ---
 
 ## Manuscript & Repository Architecture
 
-This repository is organized directly around the publication manuscript **[`paper/main.pdf`](paper/main.pdf)** ([`paper/main.tex`](paper/main.tex)), cleanly separating our **five novel publishable mathematical-physics contributions** (Main Text Sections I–V, Figures 1–5, `src/core/`, `lean/`) from **classical calibration benchmarks, AST-audited pedagogical integer demonstrations, and Conrey–Li counterexample checks** (Appendices A–C, Figures S1–S4, `src/supplement/`):
+This repository is organized directly around the publication manuscript **[`paper/main.pdf`](paper/main.pdf)** ([`paper/main.tex`](paper/main.tex)), cleanly separating our **six novel publishable mathematical-physics contributions** (Main Text Sections II–VII, Figures 1–7, `src/core/`, `lean/`) from **classical calibration benchmarks, AST-audited pedagogical integer demonstrations, and Conrey–Li counterexample checks** (Appendices A–C, Figures S1–S4, `src/supplement/`):
 
 ```text
 hilbert-polya-lab/
 ├── paper/                                               # Publication-ready RevTeX 4.2 manuscript
 │   ├── main.tex / main.pdf / main.bbl / references.bib
 │   └── figures/
-│       ├── main/                                        # Main-text novel vector figures (Figs. 1–5)
+│       ├── main/                                        # Main-text novel vector figures (Figs. 1–7)
 │       │   ├── fig1_chiral_dirichlet_gue_spectrum.pdf
 │       │   ├── fig2_suzuki_canonical_hamiltonian.pdf
 │       │   ├── fig3_omega_zero_von_mangoldt_emergence.pdf
 │       │   ├── fig4_unconditional_reverse_positivity.pdf
-│       │   └── fig5_local_nogo_and_emergence_triad.pdf
+│       │   ├── fig5_local_nogo_and_emergence_triad.pdf
+│       │   ├── fig6_route2_multichannel_seesaw.pdf
+│       │   └── fig7_post_grh_infinite_horizon.pdf
 │       └── supplement/                                  # Appendix calibration & benchmark figures (Figs. S1–S4)
 │           ├── figS1_euler_halfplane_resolvent_spectrum.pdf
 │           ├── figS2_debranges_phase_and_berry_keating.pdf
@@ -34,24 +36,30 @@ hilbert-polya-lab/
 │   │   ├── unconditional_reverse_positivity.py          # Sec. IV.A: Zero-RH mpmath.iv CAP (uniform <=1.25 + Block-Schur a=1.35)
 │   │   ├── asymptotic_cancellation_explorer.py          # Sec. IV.B: Plancherel omega->0+ blowup & two-scale Delta H_{omega;a,a_1}
 │   │   ├── prime_free_ast_guard.py                      # Shared construction-tight static AST firewall for Sec. V & App. B
-│   │   └── local_origin_and_nogo.py                     # Sec. V: AST-audited Wu-Sprung smooth/fractal, BBM/Bellissard & Minimal Triad
+│   │   ├── local_origin_and_nogo.py                     # Sec. V: AST-audited Wu-Sprung smooth/fractal, BBM/Bellissard & Minimal Triad
+│   │   ├── multichannel_seesaw_reduction.py             # Sec. VI: Route 2 K=3 C^1 Hermite spline CAP (a=1.45 > sqrt(2)) & K_min(a) -> inf
+│   │   └── post_grh_infinite_horizon.py                 # Sec. VII: Direction A post-GRH |Theta_w| < 1, tail leakage & streaming out to a=12
 │   ├── supplement/                                      # [APPENDIX BENCHMARKS] Classical & AST-audited reproductions
 │   │   └── prime_free_emergence.py                      # App. B: AST prime-free S^1 theta ring, Vasyunin gcd NBB & Conrey-Li (2000) check
 │   ├── scripts/
-│   │   └── make_figures.py                              # Regenerates all 9 PNG+PDF pairs, paper PDFs & results/benchmark_summary.json
-│   └── tests/                                           # 24 deterministic zero-warning (-W error) unit tests
+│   │   └── make_figures.py                              # Regenerates all 11 PNG+PDF pairs, paper PDFs & results/benchmark_summary.json
+│   └── tests/                                           # 36 deterministic zero-warning (-W error) unit tests
 │       ├── test_hilbert_polya.py                        # 6 tests: HB positivity, Euler resolvent, phase, trace & Suzuki ODE
 │       ├── test_phase2_frontier.py                      # 7 tests: omega->0+ comb, A_inf(x), Cayley O(w^2), parity Schur & chiral GUE
 │       ├── test_phase3_uncharted.py                     # 5 tests: Lean/AST firewalls, mpmath.iv CAP (< 1), Cholesky & asymptotic probes
-│       └── test_phase4_origin_and_nogo.py               # 6 tests: LocalNoGo Lean/AST firewalls, Wu-Sprung, BBM/Bellissard, triad & a=1.35 CAP
+│       ├── test_phase4_origin_and_nogo.py               # 6 tests: LocalNoGo Lean/AST firewalls, Wu-Sprung, BBM/Bellissard, triad & a=1.35 CAP
+│       ├── test_phase5_route2_seesaw.py                 # 6 tests: SeesawReduction Lean/AST firewalls, Hermite CAP (a=1.45), staircase & RSS
+│       └── test_phase6_post_grh_infinite_horizon.py     # 6 tests: GlobalInfiniteHorizon axioms, streaming Galerkin, tail leakage & a->12 horizon
 │
-├── lean/                                                # [FORMAL ARTIFACT] Standalone Lean 4 v4.35.0 Proofs (47 decls, 0 sorry)
+├── lean/                                                # [FORMAL ARTIFACT] Standalone Lean 4 v4.35.0 Proofs (75 decls, 0 sorry)
 │   ├── lean-toolchain / lakefile.toml / lake-manifest.json
 │   └── HilbertPolya/
 │       ├── HermiteBiehlerPositivity.lean                # Thm. II.1: Chiral resolvent rank-1 decomposition, Hermiticity & HB/Cauchy PSD
 │       ├── VonMangoldtLimit.lean                        # Thm. III.1: lim_{w->0+} c_w(n)/(2w) = Lambda(n) & composite annihilation
 │       ├── ReversePositivity.lean                       # Sec. IV.A (RH-free firewall): 15 reverse contraction/Cayley/HB/NBB theorems
 │       ├── LocalNoGo.lean                               # Sec. V (RH-free firewall): 15 Weyl no-go, Bellissard isometry/deficiency & seesaw thms
+│       ├── SeesawReduction.lean                         # Sec. VI (RH-free firewall): 14 orthogonal seesaw, K_min(a)->inf & coupled limit thms
+│       ├── GlobalInfiniteHorizon.lean                   # Sec. VII (Post-GRH bridge): 14 theorems closing forall w>0, forall a>0, ||H|| < 1
 │       ├── Statements.lean                              # Post-GRH contract boundary definitions
 │       └── AxiomCheck.lean                              # Kernel #print axioms verification ([propext, Classical.choice, Quot.sound])
 │
@@ -61,13 +69,15 @@ hilbert-polya-lab/
 │   │   ├── 02_chiral_dirichlet_gue_operator.md          # Chiral Dirichlet L(s,chi) resolvent & rank-1 boundary pollution proof
 │   │   ├── 03_omega_zero_prime_comb_limit.md            # Singular omega->0+ limit, closed-form D_0(x) & parity-reflection Schur limit
 │   │   ├── 04_reverse_positivity_and_cap_bounds.md      # Zero-RH mpmath.iv CAP contraction bounds, emergence & a->+inf obstructions
-│   │   └── 06_origin_mystery_nogo_and_triad.md          # Phase 4 resolution: Local No-Go, Wu-Sprung, BBM/Bellissard, a=1.35 & Triad
+│   │   ├── 06_origin_mystery_nogo_and_triad.md          # Phase 4 resolution: Local No-Go, Wu-Sprung, BBM/Bellissard, a=1.35 & Triad
+│   │   ├── 07_route2_multichannel_seesaw_and_last_mile.md # Route 2 resolution: a=1.45 > sqrt(2) CAP & K_min(a) -> +inf last-mile limit
+│   │   └── 08_post_grh_infinite_horizon_closure.md      # Direction A post-GRH closure: forall w>0, forall a in (0,+inf), ||H|| < 1
 │   └── background_notes/
 │       └── 05_canonical_hamiltonian_foundations.md      # Baseline symmetric zeta(s) resolvent, Berry-Keating xp & Suzuki foundations
 │
 ├── results/                                             # Quantitative Benchmark Outputs & Full Figure Archive
 │   ├── benchmark_summary.json                           # Complete machine-verified numerical metrics across all experiments
-│   └── figures/                                         # Complete archive of fig1..fig9 (.png and .pdf)
+│   └── figures/                                         # Complete archive of fig1..fig11 (.png and .pdf)
 │
 ├── sources/                                             # Primary Literature & Upstream Submodule Pointers
 │   ├── SOURCES_MANIFEST.md
@@ -94,6 +104,12 @@ hilbert-polya-lab/
 4. **Origin Mystery, Local No-Go Theorems & Minimal Physical Emergence Triad (`Sec. V`, `Fig. 5`, `LocalNoGo.lean`):**
    - Formalizes 15 zero-`sorry`, RH-free Lean 4 theorems ruling out power-law Weyl counting $N(E)\sim cE^\alpha$ and Bellissard proper-isometry / $(n_+,n_-)=(1,0)$ / approximate-null obstructions while proving multi-channel adjoint Gram positivity $\sum_k \Theta_k^*\Theta_k \geq 0$.
    - Contrasts smooth Abel-inverted Wu–Sprung 1D Schrödinger spectra (zero prime peaks, $\sim 2500\times$ suppressed at $\ln 2$) against $d\approx 1.43\text{–}1.50$ fractal inverse potentials and BBM/Bellissard Laguerre diagnostics ($\kappa(S_N) \to 1.30\times 10^5$, $\int_0^R |\psi_{1/2+i\gamma_1}|^2\,dx \sim R^2$), establishing the Minimal Emergence Triad: `(1) Continuous xp dilation + (2) Discrete Z lattice + (3) Multi-channel positive seesaw`.
+5. **Route 2 Multi-Channel Seesaw Deflation Beyond $a = \sqrt{2}$ & Last-Mile Resolution (`Sec. VI`, `Fig. 6` / `fig10`, `SeesawReduction.lean`):**
+   - Formalizes 14 zero-`sorry`, RH-free Lean 4 theorems proving the $2\times 2$ orthogonal seesaw block-Schur contraction criterion, the Courant–Fischer fixed-$K$ channel ceiling ($\|Q_K H Q_K\| \geq |\lambda_{K+1}| \implies K_{\min}(a) \to +\infty$), correspondence with `grh-lean`'s `star_inequality` ($r \asymp x^5$), and coupled $(\omega \to 0^+, a \to +\infty)$ survival scaling.
+   - Breaks unconditionally past the first prime cusp $a = \sqrt{2}$ to **$a = 1.45$** via $K=3$ $C^1$ cubic Hermite spline seesaw deflation under runtime `mp.zeta`/`mp.zetazero` poisoning ($\|H_{0.35, 1.45}\|_2 \leq 0.99982464$, $\|H_{0.25, 1.45}\|_2 \leq 0.99998508$, peak `VmHWM` `< 280 MiB`).
+6. **Direction A Post-GRH Global Infinite-Horizon Closure (`Sec. VII`, `Fig. 7` / `fig11`, `GlobalInfiniteHorizon.lean`):**
+   - Bridges `Statements.RiemannZetaZerosOnLine` (provided by `grh-lean`'s `New.zeta_zeros_on_line`) inside an isolated post-GRH module (14 zero-`sorry` theorems, leaving all zero-RH modules untouched) to prove $\zeta(\frac{1}{2}+\omega-iz) \neq 0$ on $\mathrm{Im}\,z \geq 0$, Hadamard–Blaschke innerness $|\Theta_\omega(z)| < 1$, Paley–Wiener non-compact tail leakage, $O(\varepsilon^\omega)$ $L^1$ compactness, and global strict contraction $\|H_{\omega,a}\|_{L^2(0,a)} < 1$ plus invertibility of $I \pm H_{\omega,a}$ for **all** $\omega > 0$ and **all** $a \in (0, +\infty)$.
+   - Corroborated via 50-digit `mpmath` critical-strip innerness ($\leq 8.76 \times 10^{-47}$ boundary error), cusp-resolved Pythagorean tail leakage ($\mathcal{E}_{\mathrm{in}}+\mathcal{E}_{\mathrm{tail}} \leq 1$), and OOM-safe segment-streaming Galerkin trajectories out to $a = 12.0$ ($x = 144$, 34 primes, peak `VmHWM = 134.17 MiB`).
 
 ---
 
@@ -103,12 +119,14 @@ hilbert-polya-lab/
 Requires Python $\geq 3.10$ with `numpy`, `scipy`, `mpmath`, and `matplotlib`:
 
 ```bash
-python -W error src/tests/test_hilbert_polya.py           # 6 tests (~28s)
-python -W error src/tests/test_phase2_frontier.py         # 7 tests (~200s)
-python -W error src/tests/test_phase3_uncharted.py        # 5 tests (~200s)
-python -W error src/tests/test_phase4_origin_and_nogo.py  # 6 tests (~370s)
+python -W error src/tests/test_hilbert_polya.py                  # 6 tests (~29s)
+python -W error src/tests/test_phase2_frontier.py                # 7 tests (~200s)
+python -W error src/tests/test_phase3_uncharted.py               # 5 tests (~210s)
+python -W error src/tests/test_phase4_origin_and_nogo.py         # 6 tests (~380s)
+python -W error src/tests/test_phase5_route2_seesaw.py           # 6 tests (~225s)
+python -W error src/tests/test_phase6_post_grh_infinite_horizon.py  # 6 tests (~29s)
 
-# Regenerate all 9 figures in results/figures/, paper/figures/, and results/benchmark_summary.json
+# Regenerate all 11 figures in results/figures/, paper/figures/, and results/benchmark_summary.json
 python -W error src/scripts/make_figures.py
 ```
 
@@ -123,6 +141,8 @@ taskset -c 0,1 lake build HilbertPolya.VonMangoldtLimit
 taskset -c 0,1 lake build HilbertPolya.HermiteBiehlerPositivity
 taskset -c 0,1 lake build HilbertPolya.ReversePositivity
 taskset -c 0,1 lake build HilbertPolya.LocalNoGo
+taskset -c 0,1 lake build HilbertPolya.SeesawReduction
+taskset -c 0,1 lake build HilbertPolya.GlobalInfiniteHorizon
 taskset -c 0,1 lake build HilbertPolya.AxiomCheck
 taskset -c 0,1 lake env lean HilbertPolya/AxiomCheck.lean
 ```

@@ -3,13 +3,14 @@ import HilbertPolya.VonMangoldtLimit
 import HilbertPolya.HermiteBiehlerPositivity
 import HilbertPolya.ReversePositivity
 import HilbertPolya.LocalNoGo
+import HilbertPolya.SeesawReduction
+import HilbertPolya.GlobalInfiniteHorizon
 
 /-!
 # Zero-Axiom-Pollution Audit (`AxiomCheck.lean`)
 
-Verifies that all formalized Phase 2, Phase 3, and Phase 4 theorems depend exclusively on
-Lean 4's three standard foundational axioms `[propext, Classical.choice, Quot.sound]`,
-with zero `sorryAx` or custom axioms.
+Verifies that all formalized Phase 2–6 theorems depend exclusively on Lean 4's three standard
+foundational axioms `[propext, Classical.choice, Quot.sound]`, with zero `sorryAx` or custom axioms.
 -/
 
 #print axioms HilbertPolya.Statements.RiemannZetaZerosOnLine
@@ -63,3 +64,33 @@ with zero `sorryAx` or custom axioms.
 #print axioms HilbertPolya.LocalNoGo.adjoint_seesaw_inner_eq_norm_sq
 #print axioms HilbertPolya.LocalNoGo.adjoint_seesaw_inner_nonneg
 #print axioms HilbertPolya.LocalNoGo.multi_channel_gram_nonneg
+
+#print axioms HilbertPolya.SeesawReduction.orthProj_pythagoras
+#print axioms HilbertPolya.SeesawReduction.two_by_two_symm_quad_bound
+#print axioms HilbertPolya.SeesawReduction.opNorm_bound_of_orthProj_block_schur
+#print axioms HilbertPolya.SeesawReduction.strict_contraction_of_seesaw_deflation
+#print axioms HilbertPolya.SeesawReduction.proj_compl_image_le_residual
+#print axioms HilbertPolya.SeesawReduction.selfAdjoint_quad_alignment_bound
+#print axioms HilbertPolya.SeesawReduction.exists_nonzero_orth_to_K_channels
+#print axioms HilbertPolya.SeesawReduction.rayleigh_lower_bound_on_pos_eigenmodes
+#print axioms HilbertPolya.SeesawReduction.fixed_K_channel_deflation_lower_bound
+#print axioms HilbertPolya.SeesawReduction.channel_count_diverges_of_mode_accumulation
+#print axioms HilbertPolya.SeesawReduction.covolume_seesaw_star_cancellation
+#print axioms HilbertPolya.SeesawReduction.seesaw_chain_length_lower_bound
+#print axioms HilbertPolya.SeesawReduction.fixed_rank_seesaw_cannot_reach_rh_exponent
+#print axioms HilbertPolya.SeesawReduction.coupled_omega_schedule_contractive
+
+#print axioms HilbertPolya.GlobalInfiniteHorizon.riemannZeta_ne_zero_of_half_lt_re_of_rh
+#print axioms HilbertPolya.GlobalInfiniteHorizon.completedRiemannZeta_ne_zero_of_half_lt_re_of_rh
+#print axioms HilbertPolya.GlobalInfiniteHorizon.suzuki_denom_nonvanishing_closed_uhp_of_rh
+#print axioms HilbertPolya.GlobalInfiniteHorizon.dirichletL_ne_zero_in_right_strip_of_grh
+#print axioms HilbertPolya.GlobalInfiniteHorizon.hadamard_factor_norm_sq_diff
+#print axioms HilbertPolya.GlobalInfiniteHorizon.hadamard_blaschke_factor_unimodular_on_real
+#print axioms HilbertPolya.GlobalInfiniteHorizon.hadamard_blaschke_factor_strict_lt_one_on_uhp
+#print axioms HilbertPolya.GlobalInfiniteHorizon.blaschke_finprod_strict_inner_on_uhp
+#print axioms HilbertPolya.GlobalInfiniteHorizon.shifted_critical_zeros_disjoint_of_pos_omega
+#print axioms HilbertPolya.GlobalInfiniteHorizon.no_exponential_type_cancellation_of_superlinear_zeros
+#print axioms HilbertPolya.GlobalInfiniteHorizon.pythagorean_isometry_truncation_identity
+#print axioms HilbertPolya.GlobalInfiniteHorizon.strict_pointwise_contraction_of_nonvanishing_tail
+#print axioms HilbertPolya.GlobalInfiniteHorizon.l1_weakly_singular_cusp_norm_tendsto_zero
+#print axioms HilbertPolya.GlobalInfiniteHorizon.global_infinite_horizon_strict_contraction_and_invertibility
