@@ -627,4 +627,273 @@ theorem coupled_omega_schedule_contractive (K_norm : ℝ → ℝ)
 
 end CoupledScaling
 
+/-! ### Part 5: Self-Adjoint Channel-Resolved Arrow-Schur Contraction Engine -/
+
+section ArrowSchurEngine
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+
+/--
+Scalar completion-of-squares lemma for the channel-resolved Arrow-Schur bound:
+for any `b_lin η μ d : ℝ` with `d < μ`,
+`2 * b_lin * η + d * η ^ 2 ≤ μ * η ^ 2 + b_lin ^ 2 / (μ - d)`.
+-/
+theorem arrow_schur_quad_completion {b_lin η μ d : ℝ} (hdμ : d < μ) :
+    2 * b_lin * η + d * η ^ 2 ≤ μ * η ^ 2 + b_lin ^ 2 / (μ - d) := by
+  have hden : 0 < μ - d := sub_pos.mpr hdμ
+  have hsq : 0 ≤ (μ - d) * (η - b_lin / (μ - d)) ^ 2 :=
+    mul_nonneg hden.le (sq_nonneg _)
+  have hid :
+      (μ - d) * (η - b_lin / (μ - d)) ^ 2 =
+        μ * η ^ 2 + b_lin ^ 2 / (μ - d) - (2 * b_lin * η + d * η ^ 2) := by
+    field_simp [hden.ne']
+    ring
+  linarith [hsq, hid]
+
+/--
+Polarization norm identity for symmetric operators on a complex inner product space:
+if `∀ x y, ⟪T x, y⟫_ℂ = ⟪x, T y⟫_ℂ` and `∀ z, |(⟪T z, z⟫_ℂ).re| ≤ μ * ‖z‖ ^ 2` (`0 ≤ μ`),
+then `∀ x, ‖T x‖ ≤ μ * ‖x‖`.
+-/
+theorem opNorm_bound_of_selfAdjoint_quad_bound (T : H →L[ℂ] H)
+    (hSymm : ∀ x y : H, ⟪T x, y⟫_ℂ = ⟪x, T y⟫_ℂ)
+    {μ : ℝ} (hμ : 0 ≤ μ)
+    (hQuad : ∀ z : H, |(⟪T z, z⟫_ℂ).re| ≤ μ * ‖z‖ ^ 2) :
+    ∀ x : H, ‖T x‖ ≤ μ * ‖x‖ := by
+  intro x
+  by_cases hTx : T x = 0
+  · rw [hTx, norm_zero]
+    exact mul_nonneg hμ (norm_nonneg x)
+  by_cases hx : x = 0
+  · rw [hx, map_zero, norm_zero, mul_zero]
+  have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx
+  have hTx_pos : 0 < ‖T x‖ := norm_pos_iff.mpr hTx
+  set c : ℝ := ‖x‖ / ‖T x‖
+  have hc_nonneg : 0 ≤ c := div_nonneg hx_pos.le hTx_pos.le
+  set y : H := c • T x
+  have hy_norm : ‖y‖ = ‖x‖ := by
+    dsimp [y]
+    rw [norm_smul, Real.norm_of_nonneg hc_nonneg]
+    dsimp [c]
+    field_simp [hTx_pos.ne']
+  have hpol :
+      (⟪T (x + y), x + y⟫_ℂ).re - (⟪T (x - y), x - y⟫_ℂ).re = 4 * ‖x‖ * ‖T x‖ := by
+    have hadd :
+        ⟪T (x + y), x + y⟫_ℂ =
+          ⟪T x, x⟫_ℂ + ⟪T x, y⟫_ℂ + ⟪T y, x⟫_ℂ + ⟪T y, y⟫_ℂ := by
+      rw [map_add, inner_add_left, inner_add_right, inner_add_right]
+      ring
+    have hsub :
+        ⟪T (x - y), x - y⟫_ℂ =
+          ⟪T x, x⟫_ℂ - ⟪T x, y⟫_ℂ - ⟪T y, x⟫_ℂ + ⟪T y, y⟫_ℂ := by
+      rw [map_sub, inner_sub_left, inner_sub_right, inner_sub_right]
+      ring
+    have hdiff :
+        ⟪T (x + y), x + y⟫_ℂ - ⟪T (x - y), x - y⟫_ℂ = 2 * (⟪T x, y⟫_ℂ + ⟪T y, x⟫_ℂ) := by
+      rw [hadd, hsub]
+      ring
+    have hcross_re : (⟪T y, x⟫_ℂ).re = (⟪T x, y⟫_ℂ).re := by
+      rw [hSymm y x]
+      have hconj := congrArg Complex.re (inner_conj_symm y (T x))
+      simp only [Complex.conj_re] at hconj
+      exact hconj.symm
+    have hTxy_re : (⟪T x, y⟫_ℂ).re = c * ‖T x‖ ^ 2 := by
+      dsimp [y]
+      rw [← algebraMap_smul ℂ c (T x), Complex.coe_algebraMap, inner_smul_right,
+        Complex.re_ofReal_mul]
+      have hself : (⟪T x, T x⟫_ℂ).re = ‖T x‖ ^ 2 := by
+        simpa using inner_self_eq_norm_sq (𝕜 := ℂ) (T x)
+      rw [hself]
+    have hdiff_re := congrArg Complex.re hdiff
+    rw [Complex.sub_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero,
+      Complex.add_re, hcross_re, hTxy_re] at hdiff_re
+    have hc_mul : c * ‖T x‖ ^ 2 = ‖x‖ * ‖T x‖ := by
+      dsimp [c]
+      field_simp [hTx_pos.ne']
+    rw [hc_mul] at hdiff_re
+    linarith
+  have h1 : (⟪T (x + y), x + y⟫_ℂ).re ≤ μ * ‖x + y‖ ^ 2 := (abs_le.mp (hQuad (x + y))).2
+  have h2 : -(⟪T (x - y), x - y⟫_ℂ).re ≤ μ * ‖x - y‖ ^ 2 := by
+    linarith [(abs_le.mp (hQuad (x - y))).1]
+  have hpara : ‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 = 4 * ‖x‖ ^ 2 := by
+    have hp := parallelogram_law_with_norm ℂ x y
+    have hsq : ‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 = 2 * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
+      nlinarith [hp]
+    rw [hsq, hy_norm]
+    ring
+  have h4 : 4 * ‖x‖ * ‖T x‖ ≤ 4 * ‖x‖ * (μ * ‖x‖) := by
+    calc
+      4 * ‖x‖ * ‖T x‖ = (⟪T (x + y), x + y⟫_ℂ).re - (⟪T (x - y), x - y⟫_ℂ).re := hpol.symm
+      _ ≤ μ * ‖x + y‖ ^ 2 + μ * ‖x - y‖ ^ 2 := by linarith
+      _ = μ * (‖x + y‖ ^ 2 + ‖x - y‖ ^ 2) := by ring
+      _ = μ * (4 * ‖x‖ ^ 2) := by rw [hpara]
+      _ = 4 * ‖x‖ * (μ * ‖x‖) := by ring
+  exact le_of_mul_le_mul_left h4 (by positivity)
+
+/--
+**Self-Adjoint Channel-Resolved Arrow-Schur Quadratic Form Bound:**
+Separates per-channel coupling residuals `‖(1 - P)(T (u p))‖ ≤ b p` (`p : Fin K`) instead
+of lumping them into a scalar Hilbert–Schmidt Frobenius norm `‖B_K‖_F`. Whenever `d < μ` on
+the complement `Q = 1 - P` and the channel-resolved Arrow-Schur matrix condition holds on `U_K`,
+the full quadratic form satisfies `|(⟪T z, z⟫_ℂ).re| ≤ μ * ‖z‖ ^ 2`.
+-/
+theorem selfAdjoint_arrow_schur_quad_bound {K : ℕ} (T P : H →L[ℂ] H)
+    (hTSymm : ∀ x y : H, ⟪T x, y⟫_ℂ = ⟪x, T y⟫_ℂ)
+    (hIdem : P ∘L P = P) (hPSymm : ∀ x y : H, ⟪P x, y⟫_ℂ = ⟪x, P y⟫_ℂ)
+    (u : Fin K → H) (c : H → Fin K → ℂ)
+    (hExpand : ∀ z : H, P z = ∑ p : Fin K, c z p • u p)
+    (hParseval : ∀ z : H, ‖P z‖ ^ 2 = ∑ p : Fin K, ‖c z p‖ ^ 2)
+    {b : Fin K → ℝ} {d μ : ℝ} (_hb : ∀ p : Fin K, 0 ≤ b p) (hdμ : d < μ)
+    (hChannel : ∀ p : Fin K, ‖(1 - P) (T (u p))‖ ≤ b p)
+    (hQQ : ∀ w : H, |(⟪(1 - P) (T ((1 - P) w)), (1 - P) w⟫_ℂ).re| ≤ d * ‖(1 - P) w‖ ^ 2)
+    (hArrowPos : ∀ z : H,
+      (⟪P (T (P z)), P z⟫_ℂ).re + (∑ p : Fin K, b p * ‖c z p‖) ^ 2 / (μ - d) ≤
+        μ * ∑ p : Fin K, ‖c z p‖ ^ 2)
+    (hArrowNeg : ∀ z : H,
+      -(⟪P (T (P z)), P z⟫_ℂ).re + (∑ p : Fin K, b p * ‖c z p‖) ^ 2 / (μ - d) ≤
+        μ * ∑ p : Fin K, ‖c z p‖ ^ 2) :
+    ∀ z : H, |(⟪T z, z⟫_ℂ).re| ≤ μ * ‖z‖ ^ 2 := by
+  intro z
+  set Q : H →L[ℂ] H := 1 - P
+  have hQIdem : ∀ w : H, Q (Q w) = Q w := fun w => by
+    have hIdem_w : P (P w) = P w := by
+      simpa [ContinuousLinearMap.comp_apply] using congrArg (fun op : H →L[ℂ] H => op w) hIdem
+    change (w - P w) - P (w - P w) = w - P w
+    rw [map_sub, hIdem_w]
+    abel
+  have hQSymm : ∀ x y : H, ⟪Q x, y⟫_ℂ = ⟪x, Q y⟫_ℂ := fun x y => by
+    change ⟪x - P x, y⟫_ℂ = ⟪x, y - P y⟫_ℂ
+    rw [inner_sub_left, inner_sub_right, hPSymm x y]
+  have hz_split : z = P z + Q z := by
+    change z = P z + (z - P z)
+    abel
+  have hpyth_z := (orthProj_pythagoras P hIdem hPSymm z).2
+  have hT_re_split :
+      (⟪T z, z⟫_ℂ).re =
+        (⟪P (T (P z)), P z⟫_ℂ).re +
+          2 * (⟪Q (T (P z)), Q z⟫_ℂ).re +
+          (⟪Q (T (Q z)), Q z⟫_ℂ).re := by
+    have hPIdem_z : P (P z) = P z := by
+      simpa [ContinuousLinearMap.comp_apply] using congrArg (fun op : H →L[ℂ] H => op z) hIdem
+    have h1 : ⟪T (P z), P z⟫_ℂ = ⟪P (T (P z)), P z⟫_ℂ := by
+      calc
+        ⟪T (P z), P z⟫_ℂ = ⟪T (P z), P (P z)⟫_ℂ := by rw [hPIdem_z]
+        _ = ⟪P (T (P z)), P z⟫_ℂ := by rw [hPSymm (T (P z)) (P z)]
+    have h2 : ⟪T (P z), Q z⟫_ℂ = ⟪Q (T (P z)), Q z⟫_ℂ := by
+      calc
+        ⟪T (P z), Q z⟫_ℂ = ⟪T (P z), Q (Q z)⟫_ℂ := by rw [hQIdem z]
+        _ = ⟪Q (T (P z)), Q z⟫_ℂ := by rw [hQSymm (T (P z)) (Q z)]
+    have h3 : ⟪T (Q z), Q z⟫_ℂ = ⟪Q (T (Q z)), Q z⟫_ℂ := by
+      calc
+        ⟪T (Q z), Q z⟫_ℂ = ⟪T (Q z), Q (Q z)⟫_ℂ := by rw [hQIdem z]
+        _ = ⟪Q (T (Q z)), Q z⟫_ℂ := by rw [hQSymm (T (Q z)) (Q z)]
+    have h4 : (⟪T (Q z), P z⟫_ℂ).re = (⟪Q (T (P z)), Q z⟫_ℂ).re := by
+      rw [hTSymm (Q z) (P z)]
+      have hconj := congrArg Complex.re (inner_conj_symm (Q z) (T (P z)))
+      simp only [Complex.conj_re] at hconj
+      rw [← hconj, h2]
+    have hexp :
+        ⟪T z, z⟫_ℂ =
+          ⟪T (P z), P z⟫_ℂ + ⟪T (P z), Q z⟫_ℂ + ⟪T (Q z), P z⟫_ℂ + ⟪T (Q z), Q z⟫_ℂ := by
+      conv_lhs => rw [hz_split, map_add]
+      rw [inner_add_left, inner_add_right, inner_add_right]
+      ring
+    have hre := congrArg Complex.re hexp
+    rw [Complex.add_re, Complex.add_re, Complex.add_re, h1, h2, h3, h4] at hre
+    linarith
+  set b_lin : ℝ := ∑ p : Fin K, b p * ‖c z p‖
+  have hcross_abs : |2 * (⟪Q (T (P z)), Q z⟫_ℂ).re| ≤ 2 * b_lin * ‖Q z‖ := by
+    have hQTP : Q (T (P z)) = ∑ p : Fin K, c z p • Q (T (u p)) := by
+      rw [hExpand z, map_sum, map_sum]
+      refine Finset.sum_congr rfl fun p _ => ?_
+      rw [map_smul, map_smul]
+    have hnorm_QTP : ‖Q (T (P z))‖ ≤ b_lin := by
+      rw [hQTP]
+      calc
+        ‖∑ p : Fin K, c z p • Q (T (u p))‖ ≤ ∑ p : Fin K, ‖c z p • Q (T (u p))‖ :=
+          norm_sum_le _ _
+        _ = ∑ p : Fin K, ‖c z p‖ * ‖Q (T (u p))‖ := by
+          refine Finset.sum_congr rfl fun p _ => norm_smul _ _
+        _ ≤ ∑ p : Fin K, b p * ‖c z p‖ := by
+          refine Finset.sum_le_sum fun p _ => ?_
+          rw [mul_comm (b p) ‖c z p‖]
+          exact mul_le_mul_of_nonneg_left (hChannel p) (norm_nonneg (c z p))
+    have hcs : |2 * (⟪Q (T (P z)), Q z⟫_ℂ).re| ≤ 2 * (‖Q (T (P z))‖ * ‖Q z‖) := by
+      calc
+        |2 * (⟪Q (T (P z)), Q z⟫_ℂ).re| = 2 * |(⟪Q (T (P z)), Q z⟫_ℂ).re| := by
+          rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+        _ ≤ 2 * ‖⟪Q (T (P z)), Q z⟫_ℂ‖ := by
+          gcongr
+          exact Complex.abs_re_le_norm _
+        _ ≤ 2 * (‖Q (T (P z))‖ * ‖Q z‖) := by
+          gcongr
+          exact norm_inner_le_norm _ _
+    have hmul : 2 * (‖Q (T (P z))‖ * ‖Q z‖) ≤ 2 * b_lin * ‖Q z‖ := by
+      have h0 : 0 ≤ ‖Q z‖ := norm_nonneg _
+      nlinarith [hnorm_QTP, h0]
+    exact hcs.trans hmul
+  have hQQ_abs := hQQ z
+  have hcomp := arrow_schur_quad_completion (b_lin := b_lin) (η := ‖Q z‖) hdμ
+  have hArrowP := hArrowPos z
+  have hArrowN := hArrowNeg z
+  have hPar_z := hParseval z
+  have habs_tri :
+      |(⟪T z, z⟫_ℂ).re| ≤
+        |(⟪P (T (P z)), P z⟫_ℂ).re| + 2 * b_lin * ‖Q z‖ + d * ‖Q z‖ ^ 2 := by
+    rw [hT_re_split]
+    have hc1 := (abs_le.mp hcross_abs)
+    have hq1 := (abs_le.mp hQQ_abs)
+    rw [abs_le]
+    constructor
+    · linarith [neg_le_abs ((⟪P (T (P z)), P z⟫_ℂ).re), hc1.1, hq1.1]
+    · linarith [le_abs_self ((⟪P (T (P z)), P z⟫_ℂ).re), hc1.2, hq1.2]
+  have hpm :
+      |(⟪P (T (P z)), P z⟫_ℂ).re| + b_lin ^ 2 / (μ - d) ≤ μ * ∑ p : Fin K, ‖c z p‖ ^ 2 := by
+    rcases le_or_gt 0 (⟪P (T (P z)), P z⟫_ℂ).re with hpos | hneg
+    · rw [abs_of_nonneg hpos]
+      exact hArrowP
+    · rw [abs_of_neg hneg]
+      exact hArrowN
+  have hz_mu_split : μ * ‖z‖ ^ 2 = μ * ∑ p : Fin K, ‖c z p‖ ^ 2 + μ * ‖Q z‖ ^ 2 := by
+    have hpyth_Q : ‖z‖ ^ 2 = ‖P z‖ ^ 2 + ‖Q z‖ ^ 2 := hpyth_z
+    rw [hpyth_Q, hPar_z]
+    ring
+  have habs_m := abs_le.mp habs_tri
+  rw [abs_le]
+  constructor
+  · linarith [habs_m.1, hcomp, hpm, hz_mu_split]
+  · linarith [habs_m.2, hcomp, hpm, hz_mu_split]
+
+/--
+**Multi-Channel Arrow-Schur Strict Contraction (`r < 1`):**
+Whenever `d_cusp + d_smooth < μ < 1` and both `+A_K` and `-A_K` pass the `K × K` Arrow-Schur
+matrix inequality on `U_K`, `T` is a strict Hilbert-space contraction (`‖T x‖ ≤ μ ‖x‖`, `μ < 1`).
+-/
+theorem strict_contraction_of_multichannel_arrow_seesaw {K : ℕ} (T P : H →L[ℂ] H)
+    (hTSymm : ∀ x y : H, ⟪T x, y⟫_ℂ = ⟪x, T y⟫_ℂ)
+    (hIdem : P ∘L P = P) (hPSymm : ∀ x y : H, ⟪P x, y⟫_ℂ = ⟪x, P y⟫_ℂ)
+    (u : Fin K → H) (c : H → Fin K → ℂ)
+    (hExpand : ∀ z : H, P z = ∑ p : Fin K, c z p • u p)
+    (hParseval : ∀ z : H, ‖P z‖ ^ 2 = ∑ p : Fin K, ‖c z p‖ ^ 2)
+    {b : Fin K → ℝ} {d_cusp d_smooth μ : ℝ}
+    (_hb : ∀ p : Fin K, 0 ≤ b p) (hc : 0 ≤ d_cusp) (hs : 0 ≤ d_smooth)
+    (hdμ : d_cusp + d_smooth < μ) (hμ1 : μ < 1)
+    (hChannel : ∀ p : Fin K, ‖(1 - P) (T (u p))‖ ≤ b p)
+    (hQQ : ∀ w : H, |(⟪(1 - P) (T ((1 - P) w)), (1 - P) w⟫_ℂ).re| ≤
+      (d_cusp + d_smooth) * ‖(1 - P) w‖ ^ 2)
+    (hArrowPos : ∀ z : H,
+      (⟪P (T (P z)), P z⟫_ℂ).re + (∑ p : Fin K, b p * ‖c z p‖) ^ 2 / (μ - (d_cusp + d_smooth)) ≤
+        μ * ∑ p : Fin K, ‖c z p‖ ^ 2)
+    (hArrowNeg : ∀ z : H,
+      -(⟪P (T (P z)), P z⟫_ℂ).re + (∑ p : Fin K, b p * ‖c z p‖) ^ 2 / (μ - (d_cusp + d_smooth)) ≤
+        μ * ∑ p : Fin K, ‖c z p‖ ^ 2) :
+    ∃ r : ℝ, r < 1 ∧ ∀ x : H, ‖T x‖ ≤ r * ‖x‖ := by
+  have hμ0 : 0 ≤ μ := by linarith
+  refine ⟨μ, hμ1, ?_⟩
+  exact opNorm_bound_of_selfAdjoint_quad_bound T hTSymm hμ0
+    (selfAdjoint_arrow_schur_quad_bound T P hTSymm hIdem hPSymm u c hExpand hParseval _hb hdμ
+      hChannel hQQ hArrowPos hArrowNeg)
+
+end ArrowSchurEngine
+
 end HilbertPolya.SeesawReduction

@@ -15,3 +15,8 @@ rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 [[lean_lib]]
 name = "HilbertPolya"
 globs = ["HilbertPolya.+"]
+
+[[lean_lib]]
+name = "Statements"
+srcDir = "../sources/grh-lean/grh-compact/src"
+globs = ["Statements"]

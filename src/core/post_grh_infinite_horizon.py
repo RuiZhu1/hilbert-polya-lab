@@ -27,6 +27,7 @@ Mathematical Separation (`AGENTS.md` Rule 1):
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
@@ -580,10 +581,10 @@ def summarize_three_regimes_architecture() -> List[Dict[str, Any]]:
         {
             "regime": "Regime I: Zero-RH Finite-a CAP",
             "rh_assumption": "None (Runtime zeta-poisoned, Lean firewall isolated)",
-            "scope": "0 < omega < 1/2, a <= 1.45 (crosses first prime p=2)",
-            "mechanism": "K=3 C^1 cubic Hermite seesaw + mpmath.iv",
-            "certified_horizon": "a = 1.45 > sqrt(2) (margin >= 1.49e-5)",
-            "lean_module": "ReversePositivity.lean + SeesawReduction.lean",
+            "scope": "0 < omega < 1/2, a <= 1.75 (crosses primes p=2, 3)",
+            "mechanism": "K=6 C^1 cubic Hermite Arrow-Schur seesaw + exact-conv A_K + mpmath.iv",
+            "certified_horizon": "a = 1.75 > sqrt(3) (extended from a = 1.45 > sqrt(2))",
+            "lean_module": "ReversePositivity.lean + SeesawReduction.lean + ParityCombExpansion.lean",
         },
         {
             "regime": "Regime II: Zero-RH Fixed-K Ceiling",
@@ -594,11 +595,743 @@ def summarize_three_regimes_architecture() -> List[Dict[str, Any]]:
             "lean_module": "SeesawReduction.lean",
         },
         {
-            "regime": "Regime III: Post-GRH Infinite-Horizon Closure",
+            "regime": "Regime III: Post-GRH Infinite-Horizon & Hyperfunction Closure",
             "rh_assumption": "Statements.RiemannZetaZerosOnLine (via grh-lean New.zeta_zeros_on_line)",
-            "scope": "ALL omega > 0, ALL a in (0, +inf)",
-            "mechanism": "Closed-UHP innerness |Theta_omega| < 1 + Paley-Wiener tail leakage",
-            "certified_horizon": "||H_{omega,a}|| < 1 and I +/- H_{omega,a} invertible for ALL a > 0",
-            "lean_module": "GlobalInfiniteHorizon.lean",
+            "scope": "ALL omega > 0, ALL a in (0, +inf), and omega -> 0+ hyperfunction limit",
+            "mechanism": "Closed-UHP |Theta_omega| < 1, L^2(a,inf) B_a'(0)->0 sum rule, Sato hyperfunctions",
+            "certified_horizon": "||H_{omega,a}|| < 1, lim B_a'(0)=0, (A_norm, m^2 B_norm) -> Sato limit",
+            "lean_module": "GlobalInfiniteHorizon.lean + PostGRHSumRuleAndHyperfunction.lean",
         },
     ]
+
+
+def _eval_Ba_deriv0_and_m_streaming(
+    a: float,
+    omega: float,
+    n_basis: int = 52,
+    quad_s: int = 280,
+    dps: int = 40,
+) -> Dict[str, float]:
+    """
+    Evaluate m_omega(a) = 1 / tilde_A_a(0) and exact logarithmic spectral ratio
+    B_a'(0) / A_omega(0) directly from the segment-streaming Galerkin resolvent
+    solution phi^{+/-} = (I +/- H)^{-1} b, avoiding algebraic O(N^{-2*omega}) trace
+    errors of finite-dimensional Fredholm determinants in 0 < omega < 1.
+    """
+    with mp.workdps(dps):
+        w_mp = mp.mpf(str(omega))
+        s0 = mp.mpf("0.5") + w_mp
+        xi0 = mp.re(xi_mp(s0))
+        xip0 = mp.re(mp.diff(xi_mp, s0))
+        r0 = float(xip0 / xi0)
+
+    if a <= 1.0:
+        return {
+            "a": float(a),
+            "m_omega": 1.0,
+            "m_inv_sq": 1.0,
+            "Ba_deriv0_ratio": r0,
+            "Bw_deriv0_ratio": r0,
+            "op_norm": 0.0,
+        }
+
+    H_gal, b_gal, L = build_suzuki_hankel_streaming(
+        a=a, omega=omega, n_basis=n_basis, quad_s=quad_s
+    )
+    eigs = np.linalg.eigvalsh(H_gal)
+    op_norm = float(np.max(np.abs(eigs)))
+
+    eye = np.eye(len(b_gal), dtype=float)
+    phi_p = np.linalg.solve(eye + H_gal, b_gal)
+    phi_m = np.linalg.solve(eye - H_gal, b_gal)
+
+    gl_u, gl_wu = special.roots_legendre(max(96, n_basis + 48))
+    t_quad = L * gl_u
+    wt_quad = L * gl_wu
+    norms = np.array([math.sqrt((2 * j + 1) / (2.0 * L)) for j in range(len(b_gal))], dtype=float)
+    u_clip = np.clip(gl_u, -1.0, 1.0)
+    E_quad = _eval_orthonormal_legendre_matrix(u_clip, len(b_gal), norms)
+
+    int_phi_p = float(np.dot(wt_quad, phi_p @ E_quad))
+    int_phi_m = float(np.dot(wt_quad, phi_m @ E_quad))
+    int_t_phi_m = float(np.dot(wt_quad * t_quad, phi_m @ E_quad))
+
+    a_tilde_0 = 1.0 - math.sqrt(a) * int_phi_p
+    if a_tilde_0 <= 0.0:
+        raise ValueError(
+            f"Non-positive tilde_A_a(0) encountered at a={a}, omega={omega}: a_tilde_0={a_tilde_0:.16e}"
+        )
+    m_val = 1.0 / a_tilde_0
+    m_inv_sq = a_tilde_0 * a_tilde_0
+    b_tilde_deriv0 = r0 * (1.0 + math.sqrt(a) * int_phi_m) - math.log(a) - math.sqrt(a) * int_t_phi_m
+    ba_deriv_ratio = a_tilde_0 * b_tilde_deriv0
+
+    return {
+        "a": float(a),
+        "m_omega": float(m_val),
+        "m_inv_sq": float(m_inv_sq),
+        "Ba_deriv0_ratio": float(ba_deriv_ratio),
+        "Bw_deriv0_ratio": r0,
+        "op_norm": op_norm,
+    }
+
+
+def _eval_h_omega_1_mp(x: mp.mpf, omega: mp.mpf, c_cache: Dict[int, mp.mpf]) -> mp.mpf:
+    """
+    Evaluate Suzuki Appendix A kernel h_omega^{<1>}(x) at x > 1 using high-precision
+    mpmath arithmetic, matching `omega_zero_limit.h_omega_1_mp` cleanly.
+    """
+    if x <= 1:
+        return mp.mpf(0)
+    n_max = int(mp.floor(x))
+    sqx = mp.sqrt(x)
+    pref = 1 / mp.gamma(omega + 1)
+    acc = mp.mpf(0)
+    for n in range(1, n_max + 1):
+        c_n = c_cache.get(n)
+        if c_n is None:
+            fac = mp.mpf(1)
+            d = 2
+            m_rem = n
+            while d * d <= m_rem:
+                if m_rem % d == 0:
+                    fac *= 1 - mp.power(mp.mpf(d), -2 * omega)
+                    while m_rem % d == 0:
+                        m_rem //= d
+                d += 1 if d == 2 else 2
+            if m_rem > 1:
+                fac *= 1 - mp.power(mp.mpf(m_rem), -2 * omega)
+            c_n = mp.power(mp.mpf(n), omega) * fac
+            c_cache[n] = c_n
+        y_n = (mp.mpf(n) / x) ** 2
+        om_y = -mp.expm1(2 * mp.log(mp.mpf(n)) - 2 * mp.log(x))
+        b1 = mp.betainc(mp.mpf("0.5") - omega, omega + 1, 0, y_n)
+        term = mp.power(om_y, omega) - omega * mp.power(mp.mpf(n), 2 * omega - 1) * mp.power(x, 1 - 2 * omega) * b1
+        acc += (c_n / sqx) * pref * term
+    return acc / sqx
+
+
+def verify_post_grh_global_sum_rule_closure(
+    omegas: Sequence[float] = (0.25, 0.35, 0.75),
+    a_grid: Sequence[float] = (1.0, 1.15, 1.25, 1.4, 1.5, 1.75, 2.0),
+    n_basis: int = 52,
+    quad_s: int = 280,
+    x_tail_max: float = 40.0,
+    dps: int = 40,
+) -> Dict[str, Any]:
+    """
+    Post-GRH global sum-rule verification matching `PostGRHSumRuleAndHyperfunction.lean`:
+      1. 0 <= B_a'(0) / A_omega(0) <= (1/2) * ||x^{-1/2} - h_omega^{<1>}||_{L^2(a, inf)}^2 -> 0
+         as a -> +inf (Parseval tail-projection squeeze).
+      2. Exact Christoffel-Darboux zero-point ODE balance:
+             int_0^{ln a} m_omega(e^u)^{-2} du == (B_omega'(0) - B_a'(0)) / A_omega(0)
+         converging globally to B_omega'(0) / A_omega(0) = xi'(1/2 + w) / xi(1/2 + w).
+    """
+    a_sorted = sorted(set([1.0] + [float(av) for av in a_grid]))
+    gl12_x, gl12_w = special.roots_legendre(12)
+    u01_12 = 0.5 * (1.0 + gl12_x)
+    w01_12 = 0.5 * gl12_w
+    gl10_x, gl10_w = special.roots_legendre(10)
+    u01_10 = 0.5 * (1.0 + gl10_x)
+    w01_10 = 0.5 * gl10_w
+
+    by_omega: Dict[str, Any] = {}
+    max_ode_balance_err = 0.0
+    max_squeeze_violation = 0.0
+    max_tail_ba_ratio = 0.0
+
+    for om in omegas:
+        a_max_g = max(a_sorted)
+        cusp_as = [math.sqrt(float(n_c)) for n_c in range(1, int(a_max_g * a_max_g) + 1)]
+        a_dense = sorted(
+            set(
+                a_sorted
+                + cusp_as
+                + [av for av in np.geomspace(1.0005, a_max_g, 24).tolist() if av < a_max_g]
+            )
+        )
+        u_dense: List[float] = [math.log(av) for av in a_dense if av >= 1.0]
+        dense_rows: Dict[float, Dict[str, float]] = {}
+
+        # Evaluate spectral data on dense grid including all target a_sorted points
+        for av in a_dense:
+            info = _eval_Ba_deriv0_and_m_streaming(
+                a=av, omega=om, n_basis=n_basis, quad_s=quad_s, dps=dps
+            )
+            dense_rows[av] = info
+
+        # Piecewise cusp-graded Gauss-Legendre ODE integral int_0^{ln a} m_omega(e^u)^{-2} du
+        ode_integrals: Dict[float, float] = {1.0: 0.0}
+        cum_int = 0.0
+        for idx in range(len(u_dense) - 1):
+            u0 = u_dense[idx]
+            u1 = u_dense[idx + 1]
+            a_next = a_dense[idx + 1]
+            du = u1 - u0
+            if du <= 1e-14:
+                ode_integrals[a_next] = cum_int
+                continue
+            pts_u = u0 + du * (u01_10 ** 2)
+            wts_u = du * (2.0 * u01_10) * w01_10
+            for uq, wq in zip(pts_u, wts_u):
+                m_inv_sq_q = _eval_Ba_deriv0_and_m_streaming(
+                    a=math.exp(float(uq)), omega=om, n_basis=n_basis, quad_s=quad_s, dps=dps
+                )["m_inv_sq"]
+                cum_int += float(wq) * m_inv_sq_q
+            ode_integrals[a_next] = cum_int
+
+        # L^2(1, x_tail_max) tail integrals of |x^{-1/2} - h_omega^{<1>}(x)|^2 partitioned at integers n
+        int_sq_cumulative: Dict[int, float] = {}
+        with mp.workdps(dps):
+            w_mp = mp.mpf(str(om))
+            c_cache: Dict[int, mp.mpf] = {}
+            x_ceil = int(math.ceil(x_tail_max))
+
+            def _seg_l2_sq(x_l: float, x_r: float) -> float:
+                if x_r <= x_l:
+                    return 0.0
+                dx = x_r - x_l
+                acc = 0.0
+                for tq, wq in zip(u01_12, w01_12):
+                    xv = x_l + dx * float(tq)
+                    xmp = mp.mpf(xv)
+                    diff = 1 / mp.sqrt(xmp) - _eval_h_omega_1_mp(xmp, w_mp, c_cache)
+                    acc += float(wq) * dx * float(diff * diff)
+                return acc
+
+            # Backward cumulative sum from x_ceil down to 1
+            tail_from_n: Dict[int, float] = {x_ceil: 0.0}
+            for k_n in range(x_ceil - 1, 0, -1):
+                tail_from_n[k_n] = tail_from_n[k_n + 1] + _seg_l2_sq(float(k_n), float(k_n + 1))
+
+            rows: List[Dict[str, float]] = []
+            for av in a_sorted:
+                row_info = dense_rows[av]
+                ba_ratio = row_info["Ba_deriv0_ratio"]
+                bw_ratio = row_info["Bw_deriv0_ratio"]
+                ode_int = ode_integrals.get(av, cum_int)
+                ode_ba_ratio = bw_ratio - ode_int
+                ode_err = abs(ba_ratio - ode_ba_ratio)
+                max_ode_balance_err = max(max_ode_balance_err, ode_err)
+
+                n_floor = max(1, int(math.floor(av)))
+                l2_tail = _seg_l2_sq(av, float(n_floor + 1)) + tail_from_n.get(n_floor + 1, 0.0)
+                # Conservative asymptotic O(1/x) tail completion past x_tail_max
+                tail_rem_est = (1.0 / (2.0 * x_tail_max)) if av <= x_tail_max else 0.0
+                half_tail_ub = 0.5 * (l2_tail + tail_rem_est)
+
+                squeeze_viol = max(0.0, -ba_ratio, ba_ratio - half_tail_ub)
+                max_squeeze_violation = max(max_squeeze_violation, squeeze_viol)
+                if av >= max(a_sorted) - 1e-12:
+                    max_tail_ba_ratio = max(max_tail_ba_ratio, abs(ba_ratio))
+
+                rows.append(
+                    {
+                        "a": float(av),
+                        "u_log_a": float(math.log(av)),
+                        "m_omega": float(row_info["m_omega"]),
+                        "Ba_deriv0_ratio": float(ba_ratio),
+                        "ode_sum_int_minv2": float(ode_int),
+                        "ode_predicted_Ba_ratio": float(ode_ba_ratio),
+                        "ode_balance_abs_err": float(ode_err),
+                        "half_tail_L2_sq": float(half_tail_ub),
+                        "Bw_deriv0_ratio": float(bw_ratio),
+                        "op_norm": float(row_info["op_norm"]),
+                    }
+                )
+
+        by_omega[f"{om:.2f}"] = {
+            "omega": float(om),
+            "Bw_deriv0_over_Aw0": float(rows[0]["Bw_deriv0_ratio"]),
+            "sum_rule_final_integral": float(rows[-1]["ode_sum_int_minv2"]),
+            "sum_rule_gap": float(abs(rows[-1]["Bw_deriv0_ratio"] - rows[-1]["ode_sum_int_minv2"])),
+            "rows": rows,
+        }
+
+    return {
+        "omegas": [float(w) for w in omegas],
+        "a_grid": a_sorted,
+        "x_tail_max": float(x_tail_max),
+        "max_ode_balance_err": max_ode_balance_err,
+        "max_squeeze_violation": max_squeeze_violation,
+        "max_final_Ba_deriv0_ratio": max_tail_ba_ratio,
+        "by_omega": by_omega,
+    }
+
+
+_MP_SATO_IBP_CACHE: Dict[Tuple[float, int, int], Dict[str, Any]] = {}
+_MP_SATO_SOL_CACHE: Dict[Tuple[float, float, int, int], Dict[str, Any]] = {}
+
+
+def _gl_rule_mp(n: int, dps: int) -> Tuple[List[mp.mpf], List[mp.mpf]]:
+    """Newton-refined Gauss-Legendre rule on [-1, 1] in `mpmath` precision."""
+    x_f, _ = special.roots_legendre(n)
+    xs: List[mp.mpf] = []
+    ws: List[mp.mpf] = []
+    with mp.workdps(dps):
+        for xf in x_f:
+            x = mp.mpf(float(xf))
+            for _ in range(4):
+                p0, p1 = mp.mpf(1), x
+                for k in range(2, n + 1):
+                    p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+                dp = n * (x * p1 - p0) / (x * x - 1)
+                x = x - p1 / dp
+            p0, p1 = mp.mpf(1), x
+            for k in range(2, n + 1):
+                p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+            dp = n * (x * p1 - p0) / (x * x - 1)
+            ws.append(2 / ((1 - x * x) * dp * dp))
+            xs.append(x)
+    return xs, ws
+
+
+def _leg_poly_derivs_mp(u: mp.mpf, n_b: int) -> Tuple[List[mp.mpf], List[mp.mpf]]:
+    """Evaluate Legendre polynomials P_j(u) and derivatives P'_j(u) for 0 <= j < n_b."""
+    P = [mp.mpf(0)] * n_b
+    dP = [mp.mpf(0)] * n_b
+    P[0] = mp.mpf(1)
+    if n_b > 1:
+        P[1] = u
+        dP[1] = mp.mpf(1)
+    for j in range(2, n_b):
+        P[j] = ((2 * j - 1) * u * P[j - 1] - (j - 1) * P[j - 2]) / j
+        dP[j] = j * P[j - 1] + u * dP[j - 1]
+    return P, dP
+
+
+def _get_mp_sato_ibp_cache(a: float, n_basis: int, dps_solve: int) -> Dict[str, Any]:
+    """Build and cache exact polynomial C'_{jk}(s) tables and mpmath GL quadratures."""
+    key = (float(a), int(n_basis), int(dps_solve))
+    cached = _MP_SATO_IBP_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    fact = [math.factorial(i) for i in range(4 * n_basis + 4)]
+    r_max = 2 * n_basis - 1
+    coeff_rat: List[List[List[Fraction]]] = [
+        [[Fraction(0) for _ in range(r_max)] for _ in range(n_basis)] for _ in range(n_basis)
+    ]
+    for j in range(n_basis):
+        for k in range(n_basis):
+            for m in range(j + 1):
+                num_j = fact[j + m]
+                den_j = fact[j - m] * fact[m]
+                for n in range(k + 1):
+                    r = m + n
+                    sgn = -1 if (r % 2 == 1) else 1
+                    coeff_rat[j][k][r] += Fraction(
+                        sgn * num_j * fact[k + n],
+                        den_j * fact[k - n] * fact[n] * fact[r],
+                    )
+
+    with mp.workdps(dps_solve):
+        coeff_mp = [
+            [
+                [mp.mpf(coeff_rat[j][k][r].numerator) / mp.mpf(coeff_rat[j][k][r].denominator) for r in range(j + k + 1)]
+                for k in range(n_basis)
+            ]
+            for j in range(n_basis)
+        ]
+        a_mp = mp.mpf(str(a))
+        L_mp = mp.log(a_mp)
+        two_L = 2 * L_mp
+        norms = [mp.sqrt(mp.mpf(2 * j + 1) / two_L) for j in range(n_basis)]
+        gx, gw = _gl_rule_mp(n_basis + 8, dps_solve)
+        base_cuts = [
+            mp.mpf(0), mp.mpf("1e-18"), mp.mpf("1e-13"), mp.mpf("1e-9"),
+            mp.mpf("1e-6"), mp.mpf("1e-4"), mp.mpf("1e-2"), mp.mpf("0.05"),
+            mp.mpf("0.15"), mp.mpf("0.4"), mp.mpf("0.8"), two_L,
+        ]
+        for n in range(2, int(a * a) + 1):
+            ln_n = mp.log(mp.mpf(n))
+            for off in ("0", "1e-18", "1e-13", "1e-9", "1e-6", "1e-4", "2e-3", "2e-2"):
+                v = ln_n + mp.mpf(off)
+                if v <= two_L:
+                    base_cuts.append(v)
+        raw = sorted(base_cuts)
+        cuts = [raw[0]]
+        for c in raw[1:]:
+            if c - cuts[-1] > mp.mpf("1e-20"):
+                cuts.append(c)
+        cuts[-1] = two_L
+
+        s_nodes: List[mp.mpf] = []
+        w_nodes: List[mp.mpf] = []
+        for l_c, r_c in zip(cuts[:-1], cuts[1:]):
+            mid = mp.mpf("0.5") * (l_c + r_c)
+            hlf = mp.mpf("0.5") * (r_c - l_c)
+            for x, w in zip(gx, gw):
+                s_nodes.append(mid + hlf * x)
+                w_nodes.append(hlf * w)
+
+        q_mat = [[(1 - sv / two_L) ** r for r in range(r_max)] for sv in s_nodes]
+        ed_mat = [
+            [(norms[j] / L_mp) * d for j, d in enumerate(_leg_poly_derivs_mp((sv - L_mp) / L_mp, n_basis)[1])]
+            for sv in s_nodes
+        ]
+
+        n_t = max(80, n_basis + 32)
+        gu, gwu = _gl_rule_mp(n_t, dps_solve)
+        tq = [L_mp * u for u in gu]
+        wtq = [L_mp * w for w in gwu]
+        p_t = [_leg_poly_derivs_mp(u, n_basis)[0] for u in gu]
+        bvals = [[norms[j] * p_t[q_i][j] for q_i in range(n_t)] for j in range(n_basis)]
+
+        data = {
+            "a_mp": a_mp,
+            "L_mp": L_mp,
+            "two_L": two_L,
+            "r_max": r_max,
+            "norms": norms,
+            "coeff_mp": coeff_mp,
+            "s_nodes": s_nodes,
+            "w_nodes": w_nodes,
+            "q_mat": q_mat,
+            "ed_mat": ed_mat,
+            "n_t": n_t,
+            "tq": tq,
+            "wtq": wtq,
+            "bvals": bvals,
+        }
+    _MP_SATO_IBP_CACHE[key] = data
+    return data
+
+
+def _eval_E_norm_complex(
+    a: float,
+    omega: float,
+    z_pts: np.ndarray,
+    n_basis: int = 24,
+    dps: int = 45,
+) -> np.ndarray:
+    """
+    Evaluate the entire normalized canonical germ E_norm^{(omega)}(z) = A_norm(z) - i m^2 B_norm(z)
+    at arbitrary complex z_pts in C directly from the IBP Hankel resolvent in high precision
+    `mpmath` (`>= 65` digits for small-omega resolvent solves), avoiding float64 cancellation.
+    """
+    from omega_zero_limit import K1_omega_log_mp
+
+    z_arr = np.asarray(z_pts, dtype=np.complex128)
+    if a <= 1.0:
+        out = np.zeros_like(z_arr, dtype=np.complex128)
+        with mp.workdps(dps):
+            w_mp = mp.mpf(str(omega))
+            at0 = xi_mp(mp.mpf("0.5") + w_mp)
+            for idx, zv in enumerate(z_arr):
+                z_mp = mp.mpc(float(np.real(zv)), float(np.imag(zv)))
+                xi_p = xi_mp(mp.mpf("0.5") + w_mp - 1j * z_mp)
+                val = xi_p * mp.power(mp.mpf(str(a)), 1j * z_mp) / at0 * xi_mp(mp.mpf("0.5") + w_mp)
+                out[idx] = complex(val)
+        return out
+
+    dps_solve = max(int(dps), 65)
+    sol_key = (float(a), float(omega), int(n_basis), int(dps_solve))
+    base = _get_mp_sato_ibp_cache(a, n_basis, dps_solve)
+
+    with mp.workdps(dps_solve):
+        w_mp = mp.mpf(str(omega))
+        a_mp = base["a_mp"]
+        two_L = base["two_L"]
+        r_max = base["r_max"]
+        norms = base["norms"]
+        coeff_mp = base["coeff_mp"]
+        s_nodes = base["s_nodes"]
+        w_nodes = base["w_nodes"]
+        q_mat = base["q_mat"]
+        ed_mat = base["ed_mat"]
+        n_t = base["n_t"]
+        tq = base["tq"]
+        wtq = base["wtq"]
+        bvals = base["bvals"]
+        sqrt_a_half = mp.mpf("0.5") * mp.sqrt(a_mp)
+        a_inv_sqrt = 1 / mp.sqrt(a_mp)
+
+        sol = _MP_SATO_SOL_CACHE.get(sol_key)
+        if sol is None:
+            k1_w = [w_nodes[i] * K1_omega_log_mp(s_nodes[i], w_mp) for i in range(len(s_nodes))]
+            mu_k1 = [mp.fsum(k1_w[i] * q_mat[i][r] for i in range(len(s_nodes))) for r in range(r_max)]
+            H_mp = mp.matrix(n_basis, n_basis)
+            for j in range(n_basis):
+                for k in range(j, n_basis):
+                    s_v = mp.fsum(coeff_mp[j][k][r] * mu_k1[r] for r in range(j + k + 1))
+                    val = mp.sqrt(mp.mpf((2 * j + 1) * (2 * k + 1))) / two_L * s_v
+                    H_mp[j, k] = val
+                    H_mp[k, j] = val
+            k1_end = K1_omega_log_mp(two_L, w_mp)
+            b_mp = mp.matrix(
+                [
+                    a_inv_sqrt * (k1_end * norms[j] - mp.fsum(k1_w[i] * ed_mat[i][j] for i in range(len(s_nodes))))
+                    for j in range(n_basis)
+                ]
+            )
+            I_mp = mp.eye(n_basis)
+            c_plus = mp.lu_solve(I_mp + H_mp, b_mp)
+            c_minus = mp.lu_solve(I_mp - H_mp, b_mp)
+            phi_sum_w = [wtq[q_i] * mp.fsum((c_plus[j] + c_minus[j]) * bvals[j][q_i] for j in range(n_basis)) for q_i in range(n_t)]
+            phi_diff_w = [wtq[q_i] * mp.fsum((c_plus[j] - c_minus[j]) * bvals[j][q_i] for j in range(n_basis)) for q_i in range(n_t)]
+            a_t0 = 1 + sqrt_a_half * (-mp.fsum(phi_sum_w) - mp.fsum(phi_diff_w))
+            sol = {"phi_sum_w": phi_sum_w, "phi_diff_w": phi_diff_w, "a_t0": a_t0}
+            _MP_SATO_SOL_CACHE[sol_key] = sol
+
+        phi_sum_w = sol["phi_sum_w"]
+        phi_diff_w = sol["phi_diff_w"]
+        a_t0 = sol["a_t0"]
+        out = np.zeros_like(z_arr, dtype=np.complex128)
+        for idx, zv in enumerate(z_arr):
+            zc = complex(zv)
+            z_mp = mp.mpc(zc.real, zc.imag)
+            xi_p = xi_mp(mp.mpf("0.5") + w_mp - 1j * z_mp)
+            xi_m = xi_mp(mp.mpf("0.5") - w_mp - 1j * z_mp)
+            ft_s = mp.fsum(phi_sum_w[q_i] * mp.exp(-1j * z_mp * tq[q_i]) for q_i in range(n_t))
+            ft_d = mp.fsum(phi_diff_w[q_i] * mp.exp(+1j * z_mp * tq[q_i]) for q_i in range(n_t))
+            Xi_z = xi_p * mp.power(a_mp, 1j * z_mp) + sqrt_a_half * (-xi_m * ft_s - xi_p * ft_d)
+            out[idx] = complex(Xi_z / a_t0)
+    return out
+
+
+def _eval_E_norm_zero_complex(
+    a: float,
+    z_pts: np.ndarray,
+    n_basis: int = 24,
+    dps: int = 45,
+) -> np.ndarray:
+    """
+    Evaluate the exact omega -> 0+ parity-Schur limiting holomorphic germ E_norm^{(0)}(z)
+    at arbitrary complex z_pts in C in `mpmath` (`>= 65` digits), matching Lean
+    `tendsto_parity_schur_normalized_pair`.
+    """
+    from omega_zero_limit import renormalized_defect_limit_mp
+
+    z_arr = np.asarray(z_pts, dtype=np.complex128)
+    dps_solve = max(int(dps), 65)
+    sol_key = (float(a), 0.0, int(n_basis), int(dps_solve))
+    base = _get_mp_sato_ibp_cache(a, n_basis, dps_solve)
+
+    with mp.workdps(dps_solve):
+        a_mp = base["a_mp"]
+        two_L = base["two_L"]
+        r_max = base["r_max"]
+        norms = base["norms"]
+        coeff_mp = base["coeff_mp"]
+        s_nodes = base["s_nodes"]
+        w_nodes = base["w_nodes"]
+        q_mat = base["q_mat"]
+        n_t = base["n_t"]
+        tq = base["tq"]
+        wtq = base["wtq"]
+        bvals = base["bvals"]
+        sqrt_a_half = mp.mpf("0.5") * mp.sqrt(a_mp)
+        a_inv_sqrt = 1 / mp.sqrt(a_mp)
+
+        sol = _MP_SATO_SOL_CACHE.get(sol_key)
+        if sol is None:
+            d0_w = [
+                w_nodes[i] * mp.exp(s_nodes[i] / 2) * renormalized_defect_limit_mp(mp.exp(s_nodes[i]))
+                for i in range(len(s_nodes))
+            ]
+            mu_d0 = [mp.fsum(d0_w[i] * q_mat[i][r] for i in range(len(s_nodes))) for r in range(r_max)]
+            K1_mp = mp.matrix(n_basis, n_basis)
+            for j in range(n_basis):
+                for k in range(j, n_basis):
+                    s_v = mp.fsum(coeff_mp[j][k][r] * mu_d0[r] for r in range(j + k + 1))
+                    val = -mp.sqrt(mp.mpf((2 * j + 1) * (2 * k + 1))) / two_L * s_v
+                    K1_mp[j, k] = val
+                    K1_mp[k, j] = val
+
+            b0_mp = [a_inv_sqrt * ((-1) ** j) * norms[j] for j in range(n_basis)]
+            even_idx = [j for j in range(n_basis) if j % 2 == 0]
+            odd_idx = [j for j in range(n_basis) if j % 2 == 1]
+            half = n_basis // 2
+            K_pp = mp.matrix([[K1_mp[even_idx[i], even_idx[j]] for j in range(half)] for i in range(half)])
+            K_mm = mp.matrix([[K1_mp[odd_idx[i], odd_idx[j]] for j in range(half)] for i in range(half)])
+            K_pm = mp.matrix([[K1_mp[even_idx[i], odd_idx[j]] for j in range(half)] for i in range(half)])
+            b0_p = mp.matrix([b0_mp[j] for j in even_idx])
+            b0_m = mp.matrix([b0_mp[j] for j in odd_idx])
+
+            psi_p_odd = mp.lu_solve(K_mm, b0_m)
+            psi_p_even = mp.mpf("0.5") * (b0_p - K_pm * psi_p_odd)
+            psi_m_even = -mp.lu_solve(K_pp, b0_p)
+            psi_m_odd = mp.mpf("0.5") * (b0_m + K_pm.T * psi_m_even)
+
+            v_pole = [mp.mpf(0)] * n_basis
+            v_re = [mp.mpf(0)] * n_basis
+            v_ro = [mp.mpf(0)] * n_basis
+            for idx_h, j in enumerate(odd_idx):
+                v_pole[j] = psi_p_odd[idx_h]
+                v_ro[j] = psi_m_odd[idx_h]
+            for idx_h, j in enumerate(even_idx):
+                v_pole[j] = psi_m_even[idx_h]
+                v_re[j] = psi_p_even[idx_h]
+
+            w_pole = [wtq[q_i] * mp.fsum(v_pole[j] * bvals[j][q_i] for j in range(n_basis)) for q_i in range(n_t)]
+            w_re = [wtq[q_i] * mp.fsum(v_re[j] * bvals[j][q_i] for j in range(n_basis)) for q_i in range(n_t)]
+            w_ro = [wtq[q_i] * mp.fsum(v_ro[j] * bvals[j][q_i] for j in range(n_basis)) for q_i in range(n_t)]
+            at0_zero = 1 - mp.sqrt(a_mp) * mp.fsum(w_re)
+            sol = {"w_pole": w_pole, "w_re": w_re, "w_ro": w_ro, "at0_zero": at0_zero}
+            _MP_SATO_SOL_CACHE[sol_key] = sol
+
+        w_pole = sol["w_pole"]
+        w_re = sol["w_re"]
+        w_ro = sol["w_ro"]
+        at0_zero = sol["at0_zero"]
+        out = np.zeros_like(z_arr, dtype=np.complex128)
+        for idx, zv in enumerate(z_arr):
+            zc = complex(zv)
+            z_mp = mp.mpc(zc.real, zc.imag)
+            s_z = mp.mpf("0.5") - 1j * z_mp
+            xi_z = xi_mp(s_z)
+            xip_z = mp.diff(xi_mp, s_z)
+            pole_ft = mp.fsum(w_pole[q_i] * mp.exp(-1j * z_mp * tq[q_i]) for q_i in range(n_t))
+            cos_ft = mp.fsum(w_re[q_i] * mp.cos(z_mp * tq[q_i]) for q_i in range(n_t))
+            sin_ft = mp.fsum(w_ro[q_i] * mp.sin(z_mp * tq[q_i]) for q_i in range(n_t))
+            Xi0 = xi_z * (mp.power(a_mp, 1j * z_mp) + sqrt_a_half * (-2 * cos_ft + 2j * sin_ft)) + sqrt_a_half * xip_z * pole_ft
+            out[idx] = complex(Xi0 / at0_zero)
+    return out
+
+
+def _pair_from_E(E_z: np.ndarray, E_zbar_conj: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Return canonical complexified pair (A_norm(z), m^2 B_norm(z)) via Schwarz reflection."""
+    A_z = 0.5 * (E_z + np.conj(E_zbar_conj))
+    m2B_z = 0.5j * (E_z - np.conj(E_zbar_conj))
+    return A_z, m2B_z
+
+
+def verify_sato_hyperfunction_canonical_convergence(
+    a: float = 1.75,
+    omegas: Sequence[float] = (0.04, 0.02, 0.01, 0.005, 0.0025),
+    y0: float = 0.25,
+    x_max: float = 16.0,
+    n_x: int = 33,
+    n_basis: int = 24,
+    dps: int = 45,
+) -> Dict[str, Any]:
+    """
+    Verify omega -> 0+ Sato hyperfunction and distributional convergence of the
+    normalized canonical pair (A_norm^{(omega)}, m_omega^2 B_norm^{(omega)}) at a = 1.75:
+      1. Uniform O(omega) convergence of upper/lower holomorphic strip representatives
+         F_plus(x + i y0) = +0.5 F(x + i y0) and F_minus(x - i y0) = -0.5 F(x - i y0) on |x| <= x_max.
+      2. Boundary-value hyperfunction jump recovery F_+(x + i y) - F_-(x - i y) -> F(x) as y -> 0+.
+      3. Distributional & Cauchy-Sato contour integral pairing convergence against smooth
+         compactly supported / Gaussian analytic test functions phi(z) = exp(-(z - 1.5)^2 / 18).
+    """
+    x_real = np.linspace(-x_max, x_max, n_x)
+    z_up = x_real + 1j * y0
+    z_dn = x_real - 1j * y0
+
+    # Complex reflection points for A_norm and m^2 B_norm:
+    E0_real = _eval_E_norm_zero_complex(a, x_real, n_basis=n_basis, dps=dps)
+    E0_up = _eval_E_norm_zero_complex(a, z_up, n_basis=n_basis, dps=dps)
+    E0_dn = _eval_E_norm_zero_complex(a, z_dn, n_basis=n_basis, dps=dps)
+    A0_real, B0_real = _pair_from_E(E0_real, E0_real)
+    A0_up, B0_up = _pair_from_E(E0_up, E0_dn)
+    A0_dn, B0_dn = _pair_from_E(E0_dn, E0_up)
+
+    # Real-axis GL pairing test & complex Sato strip contour pairing
+    gl_x, gl_w = special.roots_legendre(40)
+    xq = x_max * gl_x
+    wq = x_max * gl_w
+    z_q_up = xq + 1j * y0
+    z_q_dn = xq - 1j * y0
+
+    def _phi_test(z: np.ndarray) -> np.ndarray:
+        return np.exp(-((z - 1.5) ** 2) / 18.0)
+
+    phi_real_q = _phi_test(xq)
+    phi_up_q = _phi_test(z_q_up)
+    phi_dn_q = _phi_test(z_q_dn)
+
+    Eq0_r = _eval_E_norm_zero_complex(a, xq, n_basis=n_basis, dps=dps)
+    Eq0_u = _eval_E_norm_zero_complex(a, z_q_up, n_basis=n_basis, dps=dps)
+    Eq0_d = _eval_E_norm_zero_complex(a, z_q_dn, n_basis=n_basis, dps=dps)
+    Aq0_r, Bq0_r = _pair_from_E(Eq0_r, Eq0_r)
+    Aq0_u, Bq0_u = _pair_from_E(Eq0_u, Eq0_d)
+    Aq0_d, Bq0_d = _pair_from_E(Eq0_d, Eq0_u)
+
+    pair0_A_real = complex(np.dot(wq, Aq0_r * phi_real_q))
+    pair0_B_real = complex(np.dot(wq, Bq0_r * phi_real_q))
+    # Sato contour pairing int_{-x_max}^{x_max} (F_+(x+iy0) phi(x+iy0) - F_-(x-iy0) phi(x-iy0)) dx
+    # (note: with y0=0.25 this differs by tiny boundary vertical-segment contribution at |x|=x_max!)
+    pair0_A_strip = complex(np.dot(wq, (0.5 * Aq0_u) * phi_up_q - (-0.5 * Aq0_d) * phi_dn_q))
+    pair0_B_strip = complex(np.dot(wq, (0.5 * Bq0_u) * phi_up_q - (-0.5 * Bq0_d) * phi_dn_q))
+
+    om_sorted = sorted([float(w) for w in omegas], reverse=True)
+    rows: List[Dict[str, float]] = []
+    for w in om_sorted:
+        Ew_r = _eval_E_norm_complex(a, w, x_real, n_basis=n_basis, dps=dps)
+        Ew_u = _eval_E_norm_complex(a, w, z_up, n_basis=n_basis, dps=dps)
+        Ew_d = _eval_E_norm_complex(a, w, z_dn, n_basis=n_basis, dps=dps)
+        Aw_r, Bw_r = _pair_from_E(Ew_r, Ew_r)
+        Aw_u, Bw_u = _pair_from_E(Ew_u, Ew_d)
+        Aw_d, Bw_d = _pair_from_E(Ew_d, Ew_u)
+
+        strip_err_A = float(0.5 * np.max(np.abs(Aw_u - A0_up)))
+        strip_err_B = float(0.5 * np.max(np.abs(Bw_u - B0_up)))
+        real_err_A = float(np.max(np.abs(Aw_r - A0_real)))
+        real_err_B = float(np.max(np.abs(Bw_r - B0_real)))
+
+        Eqw_r = _eval_E_norm_complex(a, w, xq, n_basis=n_basis, dps=dps)
+        Eqw_u = _eval_E_norm_complex(a, w, z_q_up, n_basis=n_basis, dps=dps)
+        Eqw_d = _eval_E_norm_complex(a, w, z_q_dn, n_basis=n_basis, dps=dps)
+        Aqw_r, Bqw_r = _pair_from_E(Eqw_r, Eqw_r)
+        Aqw_u, Bqw_u = _pair_from_E(Eqw_u, Eqw_d)
+        Aqw_d, Bqw_d = _pair_from_E(Eqw_d, Eqw_u)
+
+        dist_err_A = float(abs(np.dot(wq, Aqw_r * phi_real_q) - pair0_A_real))
+        dist_err_B = float(abs(np.dot(wq, Bqw_r * phi_real_q) - pair0_B_real))
+        sato_err_A = float(
+            abs(np.dot(wq, (0.5 * Aqw_u) * phi_up_q - (-0.5 * Aqw_d) * phi_dn_q) - pair0_A_strip)
+        )
+        sato_err_B = float(
+            abs(np.dot(wq, (0.5 * Bqw_u) * phi_up_q - (-0.5 * Bqw_d) * phi_dn_q) - pair0_B_strip)
+        )
+
+        rows.append(
+            {
+                "omega": w,
+                "strip_sup_err_A": strip_err_A,
+                "strip_sup_err_B": strip_err_B,
+                "real_sup_err_A": real_err_A,
+                "real_sup_err_B": real_err_B,
+                "dist_pairing_err_A": dist_err_A,
+                "dist_pairing_err_B": dist_err_B,
+                "sato_contour_err_A": sato_err_A,
+                "sato_contour_err_B": sato_err_B,
+            }
+        )
+
+    # Boundary-value jump recovery check at smallest omega as y -> 0+
+    w_ref = om_sorted[-1]
+    Er_ref = _eval_E_norm_complex(a, w_ref, x_real, n_basis=n_basis, dps=dps)
+    Ar_ref, Br_ref = _pair_from_E(Er_ref, Er_ref)
+    jump_rows: List[Dict[str, float]] = []
+    for yv in (0.40, 0.20, 0.08, 0.03):
+        Eu_y = _eval_E_norm_complex(a, w_ref, x_real + 1j * yv, n_basis=n_basis, dps=dps)
+        Ed_y = _eval_E_norm_complex(a, w_ref, x_real - 1j * yv, n_basis=n_basis, dps=dps)
+        Au_y, Bu_y = _pair_from_E(Eu_y, Ed_y)
+        Ad_y, Bd_y = _pair_from_E(Ed_y, Eu_y)
+        jump_A = 0.5 * Au_y - (-0.5 * Ad_y)
+        jump_B = 0.5 * Bu_y - (-0.5 * Bd_y)
+        jump_rows.append(
+            {
+                "y": float(yv),
+                "jump_err_A": float(np.max(np.abs(jump_A - Ar_ref))),
+                "jump_err_B": float(np.max(np.abs(jump_B - Br_ref))),
+            }
+        )
+
+    log_w = np.log(np.array([r["omega"] for r in rows], dtype=float))
+    slope_strip_A = float(np.polyfit(log_w, np.log([max(r["strip_sup_err_A"], 1e-300) for r in rows]), 1)[0])
+    slope_strip_B = float(np.polyfit(log_w, np.log([max(r["strip_sup_err_B"], 1e-300) for r in rows]), 1)[0])
+    slope_dist_B = float(np.polyfit(log_w, np.log([max(r["dist_pairing_err_B"], 1e-300) for r in rows]), 1)[0])
+
+    return {
+        "a": float(a),
+        "y0": float(y0),
+        "x_max": float(x_max),
+        "rows": rows,
+        "jump_rows": jump_rows,
+        "slope_strip_A": slope_strip_A,
+        "slope_strip_B": slope_strip_B,
+        "slope_dist_B": slope_dist_B,
+    }

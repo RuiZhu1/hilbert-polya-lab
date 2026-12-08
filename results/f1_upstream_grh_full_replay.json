@@ -1,0 +1,420 @@
+{
+  "schema_version": "f1_upstream_grh_full_replay_v1",
+  "passed": true,
+  "timestamp_utc": "2026-12-08T02:03:19.546488+00:00",
+  "colab_runtime_hardware": {
+    "cpu_model": "AMD EPYC 7B12",
+    "vcpu_count": 8,
+    "mem_total_gib": 50.99,
+    "peak_mem_used_gib": 41.48
+  },
+  "upstream_grh_lean": {
+    "repo_url": "https://github.com/lsernau/grh-lean.git",
+    "commit": "72fead102f663d5c7a407964a13dc0cf9d977207",
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_rev": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+    "total_modules_compiled": 794,
+    "lake_jobs_completed": 9841,
+    "lib_modules": 573,
+    "new_modules": 219,
+    "root_modules": 2
+  },
+  "Timing_seconds": {
+    "upstream_794_compile_seconds": 7527.22,
+    "local_19_compile_seconds": 478.13,
+    "final_end_to_end_verify_seconds": 73.75,
+    "total_wall_seconds": 8079.1,
+    "stage_durations_seconds": {
+      "[1/5]": 0.02,
+      "[2/5]": 16.54,
+      "[3/5]": 6.94,
+      "[3b/5]": 6.64,
+      "[4/5]": 41.55,
+      "[5/5]": 2.0
+    }
+  },
+  "axiom_verifications": {
+    "upstream_new_main_axioms": [
+      {
+        "declaration": "New.grh",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "declaration": "New.zeros_on_line",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "declaration": "New.zeta_zeros_on_line",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "upstream_main_5_theorems_axioms": [
+      {
+        "declaration": "riemannHypothesis",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "declaration": "riemannZeta_eq_zero_re",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "declaration": "LFunction_ne_zero_of_half_lt_re",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "declaration": "LFunction_eq_zero_re",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "declaration": "LFunction_eq_zero_re_of_isPrimitive",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "local_hilbert_polya_297_checks_passed": true,
+    "local_hilbert_polya_checks_count": 297,
+    "cross_package_discharge_axioms": [
+      {
+        "declaration": "full_riemannHypothesis_from_upstream",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "declaration": "full_hilbert_polya_suite_from_upstream",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ]
+  },
+  "bridge_audit_summary": {
+    "passed": true,
+    "lab_root": "/content/hilbert-polya-lab",
+    "toolchain_and_manifest": {
+      "passed": true,
+      "local_toolchain": "leanprover/lean4:v4.35.0",
+      "upstream_toolchain": "leanprover/lean4:v4.35.0",
+      "toolchain_exact_match": true,
+      "local_mathlib_rev": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+      "upstream_mathlib_rev": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+      "mathlib_rev_exact_match": true,
+      "package_count_local": 9,
+      "package_count_upstream": 9,
+      "all_packages_rev_match": true
+    },
+    "statements_and_comparator": {
+      "passed": true,
+      "shared_props_all_equal": true,
+      "shared_props": {
+        "RiemannZetaZerosOnLine": {
+          "in_local": true,
+          "in_upstream": true,
+          "token_equal": true,
+          "normalized_equal": true,
+          "token_count": 47
+        },
+        "DirichletLNonvanishingRightOfHalf": {
+          "in_local": true,
+          "in_upstream": true,
+          "token_equal": true,
+          "normalized_equal": true,
+          "token_count": 49
+        },
+        "DirichletLZerosOnLine": {
+          "in_local": true,
+          "in_upstream": true,
+          "token_equal": true,
+          "normalized_equal": true,
+          "token_count": 47
+        },
+        "PrimitiveDirichletLZerosOnLine": {
+          "in_local": true,
+          "in_upstream": true,
+          "token_equal": true,
+          "normalized_equal": true,
+          "token_count": 51
+        }
+      },
+      "local_statements_imports": [
+        "Mathlib"
+      ],
+      "upstream_statements_imports": [
+        "Mathlib"
+      ],
+      "challenge_imports": [
+        "Statements"
+      ],
+      "main_imports": [
+        "New.Main"
+      ],
+      "comparator_config": {
+        "challenge_module": "Challenge",
+        "solution_module": "Main",
+        "theorem_names": [
+          "riemannHypothesis",
+          "riemannZeta_eq_zero_re",
+          "LFunction_ne_zero_of_half_lt_re",
+          "LFunction_eq_zero_re",
+          "LFunction_eq_zero_re_of_isPrimitive"
+        ],
+        "definition_names": [],
+        "permitted_axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "enable_nanoda": true
+      },
+      "comparator_contract_valid": true,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ],
+      "theorem_type_comparisons": {
+        "riemannHypothesis": {
+          "in_challenge": true,
+          "in_main": true,
+          "type_token_equal": true,
+          "challenge_is_sorry_stub": true,
+          "main_has_sorry": false
+        },
+        "riemannZeta_eq_zero_re": {
+          "in_challenge": true,
+          "in_main": true,
+          "type_token_equal": true,
+          "challenge_is_sorry_stub": true,
+          "main_has_sorry": false
+        },
+        "LFunction_ne_zero_of_half_lt_re": {
+          "in_challenge": true,
+          "in_main": true,
+          "type_token_equal": true,
+          "challenge_is_sorry_stub": true,
+          "main_has_sorry": false
+        },
+        "LFunction_eq_zero_re": {
+          "in_challenge": true,
+          "in_main": true,
+          "type_token_equal": true,
+          "challenge_is_sorry_stub": true,
+          "main_has_sorry": false
+        },
+        "LFunction_eq_zero_re_of_isPrimitive": {
+          "in_challenge": true,
+          "in_main": true,
+          "type_token_equal": true,
+          "challenge_is_sorry_stub": true,
+          "main_has_sorry": false
+        }
+      },
+      "main_bypasses": {},
+      "local_statements_bypasses": {},
+      "upstream_statements_bypasses": {},
+      "challenge_bypasses": {
+        "sorry": 5
+      }
+    },
+    "upstream_grh_compact_modules": {
+      "passed": true,
+      "git_tree_total_modules": 794,
+      "git_tree_lib_modules": 573,
+      "git_tree_new_modules": 219,
+      "git_tree_root_modules": 2,
+      "checked_out_modules_scanned": 794,
+      "checked_out_lib_modules": 573,
+      "checked_out_new_modules": 219,
+      "checked_out_root_modules": 2,
+      "checked_out_lines_scanned": 112827,
+      "sparse_checkout_enabled": false,
+      "partial_clone_filter": "blob:none",
+      "sparse_excluded_lib_modules": 0,
+      "bypass_violations": {}
+    },
+    "lakefile_statements_mount": {
+      "passed": true,
+      "lakefile_path": "/content/hilbert-polya-lab/lean/lakefile.toml",
+      "default_targets": [
+        "HilbertPolya"
+      ],
+      "default_targets_ok": true,
+      "lean_options_ok": true,
+      "heavy_targets_mounted": false,
+      "statements_mount_present": true,
+      "statements_src_dir": "../sources/grh-lean/grh-compact/src",
+      "statements_src_dir_resolved": "/content/hilbert-polya-lab/sources/grh-lean/grh-compact/src",
+      "statements_globs": [
+        "Statements"
+      ],
+      "statements_file_exists": true,
+      "statements_mount_ok": true,
+      "bigmem_script_path": "/content/hilbert-polya-lab/src/scripts/link_upstream_grh_bigmem.sh",
+      "bigmem_script_executable": true,
+      "bigmem_script_guarded": true
+    },
+    "upstream_direct_link": {
+      "passed": true,
+      "path": "/content/hilbert-polya-lab/lean/HilbertPolya/UpstreamDirectLink.lean",
+      "exists": true,
+      "has_auto_implicit_false": true,
+      "imports": [
+        "Statements",
+        "HilbertPolya.GRHLeanBridge"
+      ],
+      "imports_ok": true,
+      "heavy_imports_found": [],
+      "theorem_count": 11,
+      "theorem_names": [
+        "riemannZetaZerosOnLine_eq_statements",
+        "dirichletLNonvanishingRightOfHalf_eq_statements",
+        "dirichletLZerosOnLine_eq_statements",
+        "primitiveDirichletLZerosOnLine_eq_statements",
+        "riemannHypothesis",
+        "riemannZeta_eq_zero_re",
+        "LFunction_ne_zero_of_half_lt_re",
+        "LFunction_eq_zero_re",
+        "LFunction_eq_zero_re_of_isPrimitive",
+        "upstream_direct_grh_implies_hilbert_polya_suite",
+        "chiral_suzuki_denom_nonvanishing_of_upstream_grh"
+      ],
+      "missing_expected_theorems": [],
+      "rfl_equality_checks": {
+        "riemannZetaZerosOnLine_eq_statements": {
+          "present": true,
+          "is_rfl": true,
+          "matches_prop": true
+        },
+        "dirichletLNonvanishingRightOfHalf_eq_statements": {
+          "present": true,
+          "is_rfl": true,
+          "matches_prop": true
+        },
+        "dirichletLZerosOnLine_eq_statements": {
+          "present": true,
+          "is_rfl": true,
+          "matches_prop": true
+        },
+        "primitiveDirichletLZerosOnLine_eq_statements": {
+          "present": true,
+          "is_rfl": true,
+          "matches_prop": true
+        }
+      },
+      "all_rfl_equalities_ok": true,
+      "main_signature_checks": {
+        "riemannHypothesis": {
+          "present": true,
+          "takes_upstream_grh": true,
+          "returns_expected_type": true
+        },
+        "riemannZeta_eq_zero_re": {
+          "present": true,
+          "takes_upstream_grh": true,
+          "returns_expected_type": true
+        },
+        "LFunction_ne_zero_of_half_lt_re": {
+          "present": true,
+          "takes_upstream_grh": true,
+          "returns_expected_type": true
+        },
+        "LFunction_eq_zero_re": {
+          "present": true,
+          "takes_upstream_grh": true,
+          "returns_expected_type": true
+        },
+        "LFunction_eq_zero_re_of_isPrimitive": {
+          "present": true,
+          "takes_upstream_grh": true,
+          "returns_expected_type": true
+        }
+      },
+      "all_main_signatures_ok": true,
+      "suite_discharge_ok": true,
+      "bypasses": {}
+    },
+    "local_grh_lean_bridge": {
+      "passed": true,
+      "bridge_path": "/content/hilbert-polya-lab/lean/HilbertPolya/GRHLeanBridge.lean",
+      "has_auto_implicit_false": true,
+      "bridge_imports": [
+        "HilbertPolya.PostGRHSumRuleAndHyperfunction",
+        "Mathlib.NumberTheory.LSeries.RiemannZeta",
+        "Mathlib.NumberTheory.LSeries.DirichletContinuation",
+        "Mathlib.NumberTheory.LSeries.Nonvanishing"
+      ],
+      "bridge_theorem_count": 16,
+      "bridge_theorem_names": [
+        "riemannHypothesis_eq_statements",
+        "riemannHypothesis_iff_statements",
+        "zeta_zeros_on_line_of_dirichlet_nonvanishing",
+        "riemannHypothesis_of_dirichlet_nonvanishing",
+        "dirichletL_zero_iff_completedL_zero_of_re_pos",
+        "dirichletL_zero_implies_primitive_exists",
+        "primitive_dirichlet_zeros_on_line_of_nonvanishing",
+        "dirichlet_zeros_on_line_of_primitive",
+        "dirichlet_zeros_on_line_of_nonvanishing",
+        "dirichlet_nonvanishing_right_of_half_of_zeros_on_line",
+        "dirichlet_nonvanishing_right_of_half_iff_zeros_on_line",
+        "dirichlet_zeros_on_line_iff_primitive",
+        "dirichlet_nonvanishing_right_of_half_iff_primitive",
+        "chiral_dirichlet_nonvanishing_right_of_half_of_primitive",
+        "chiral_suzuki_denom_nonvanishing_closed_uhp_of_grh",
+        "alpoge_grh_master_implies_hilbert_polya_suite"
+      ],
+      "missing_expected_theorems": [],
+      "bridge_bypasses": {},
+      "firewall_modules_checked": [
+        "ReversePositivity.lean",
+        "LocalNoGo.lean",
+        "SeesawReduction.lean",
+        "ParityCombExpansion.lean",
+        "Prime5GlobalPolySeesaw.lean",
+        "UnitBoundaryLayer.lean",
+        "SchattenKonigDeterminant.lean",
+        "InKernelIntervalCAP.lean",
+        "AlpogeEndgameBlueprint.lean",
+        "DeBrangesCanonicalFoundation.lean",
+        "IntrinsicOmegaZeroSystem.lean"
+      ],
+      "firewall_modules_pending": [],
+      "firewall_missing_required": [],
+      "firewall_violations": {}
+    }
+  }
+}

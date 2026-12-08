@@ -188,6 +188,12 @@
   the zeros of the {Riemann} zeta function'' '}},\ \bibinfo {howpublished}
   {arXiv preprint arXiv:1705.06767v1} (\bibinfo {year}
   {2017}{\natexlab{b}})\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {Vasyunin}(1996)}]{Vasyunin1995}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {V.~I.}\ \bibnamefont
+  {Vasyunin}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal} {St.
+  Petersburg Mathematical Journal}\ }\textbf {\bibinfo {volume} {7}},\ \bibinfo
+  {pages} {405} (\bibinfo {year} {1996})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Guinand}(1948)}]{Guinand1948}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {A.~P.}\ \bibnamefont
@@ -222,10 +228,4 @@
   {Proceedings of the National Academy of Sciences}\ }\textbf {\bibinfo
   {volume} {41}},\ \bibinfo {pages} {312} (\bibinfo {year} {1955})}\BibitemShut
   {NoStop}%
-\bibitem [{\citenamefont {Vasyunin}(1996)}]{Vasyunin1995}%
-  \BibitemOpen
-  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {V.~I.}\ \bibnamefont
-  {Vasyunin}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal} {St.
-  Petersburg Mathematical Journal}\ }\textbf {\bibinfo {volume} {7}},\ \bibinfo
-  {pages} {405} (\bibinfo {year} {1996})}\BibitemShut {NoStop}%
 \end{thebibliography}%

@@ -1,0 +1,46 @@
+# Phase 9 Resolution: Complete Closure of Frontiers 1–6
+
+This manuscript note documents the complete mathematical-physics, computational (`mpmath.iv`), and formal Lean 4 (`v4.35.0`, 19 modules, 297 `#print axioms` checks, zero `sorry`) resolution of Problems 1–6 in `/home/marcelo-group/Desktop/hilbert-polya-lab`.
+
+---
+
+## Executive Summary of Frontier Closures (Problems 1–6)
+
+| Problem | Core Deliverable | Key Modules / Artifacts | Verified Quantitative Benchmark | Firewall / Honest Scope |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Upstream `grh-lean` Same-Kernel Link** | Direct read-only `Statements` library mount, `4 rfl` equalities, all `5 Main` signatures, big-RAM script | `lean/lakefile.toml`, `lean/HilbertPolya/UpstreamDirectLink.lean`, `src/scripts/link_upstream_grh_bigmem.sh`, `src/core/grh_lean_bridge_audit.py` | 11 theorems in `UpstreamDirectLink.lean`; `4/4` `rfl`; `5/5` `Main` signatures; `>= 60 GiB` safety abort on `14 GiB` host; `--dry-run` rc=0 | `sources/grh-lean` unmodified; full `Lib`/`New.Main` replay requires `>= 64 GiB` RAM |
+| **2. Pure In-Kernel Lean 4 `by decide` Interval CAPs** | `RatInterval` / `QPair`, `c_ω(p)` (`p=2,3,5,7,11`), `baseHorizon` (`a=1.05`), 4-unrolled bucketed `ArrowSchurBucketCert`, 14 `by decide` witnesses | `src/core/in_kernel_cap_exporter.py`, `lean/HilbertPolya/InKernelIntervalCAP.lean` | **14/14** witnesses `a ∈ {1.45, 1.75, 2.02, 2.24, 2.66, 3.02, 3.33} × {0.35, 0.25}` compiled in `1m26.78s` (`3.56 GiB` RSS); `0` `maxRecDepth`, `0` `native_decide` | **Strict Zero-RH Firewall**; AST + runtime `zeta`-poisoning safe |
+| **3. Higher-Prime Zero-RH `mpmath.iv` CAP Past $p=7, n=8,9, p=11$** | Stage-1/2 `m_w`-adaptive truncations, `gmpy2` `A0_sub_div_g`, single-buffer FFT-Lanczos Higham Cholesky, 105-digit outward export + `mp.iv` Cholesky check | `src/core/higher_prime_global_poly_cap.py`, `results/phase9_higher_prime_cap_certificate.json` | **6/6** certified points up to `a=3.33` ($p=11$): margins down to **`7.712e-50`**, `d_compl <= 0.8528`, **`max_vmhwm_mib = 832.66 < 850 MiB`**; plus `p=13` empirical probe (`3.62`, `n_crit=20`) | **Strict Zero-RH Firewall**; finite-$a$ only (`K_min(a)->inf` remains global barrier) |
+| **4. 221-Module `grh-lean` `New/` Blueprint & Live Audit** | Full read-only `New/` DAG + SHA-256 `riemann-rev` cross-check, browser audit, Arakelov covolume / `star_inequality` / Landau endgame spine | `src/core/grh_new_blueprint_digest.py`, `results/grh_new_blueprint_audit.json`, `lean/HilbertPolya/AlpogeEndgameBlueprint.lean` | `794` total / `221` scanned modules (`24,869` LOC), acyclic DAG depth `30`, `2,622` decls, `3,456/3,456` `riemann-rev` SHA-256s; live Edition `40` (`2026-12-05`, `b44615a`); `13` Lean endgame thms | Human mathematical peer review of upstream `grh-lean` explicitly remains **pending** |
+| **5. Infinite-Dim Krein–de Branges & $\ell^p$ Fredholm Foundation** | General `IsHermiteBiehler`, reproducing kernel PSD, continuous `[0, L]` $2\times 2$ canonical ODE Christoffel–Darboux & forward HB, `fredholmDetP` (`HasProd`) | `lean/HilbertPolya/DeBrangesCanonicalFoundation.lean` | `23` `#print axioms` checks (`56` public lemmas/theorems) in pure Lean 4 / Mathlib | **Strict Zero-RH Firewall** |
+| **6. Pure $\omega = 0$ Intrinsic System & Direct Fejér–Weil Positivity** | Zero-`ω>0` decomposition `K_{1,a}^{Arch} + K_{1,a}^{arith}`, `M`-stabilized `R_{0,int}(a)` & `m_{0,ren}(a)`, `(A_{0,int}, m^2 B_{0,int})`, direct Fejér–Weil `W_a > 0` | `src/core/intrinsic_omega_zero_system.py`, `lean/HilbertPolya/IntrinsicOmegaZeroSystem.lean` | `K1` matches dyadic IBP (`2.31e-32`); `factorization_err = 7.14e-56`; `m_{0,ren}` cancels `1/ln M` drift; `W_a > 0` on `a ∈ [1.2, 10.0]` matching 300 zeros (`5.73e-13`); `17` Lean checks | **Strict Zero-RH Firewall** (`Part A`); finite-$a$ / Fejér-windowed vs unwindowed `a->+inf` separated |
+
+---
+
+## Detailed Notes & Epistemic Boundaries
+
+### 1. Problem 1 & Problem 4: Upstream `grh-lean` Same-Kernel Welding and Live Status
+- **Live Browser Verification (`2026-12-06`–`2026-12-07`)**: Verified against `https://nasqret.github.io/riemann-rev/` and `https://github.com/lsernau/grh-lean`:
+  - `riemann-rev` live at **Edition 40 (`2026-12-05`, commit `b44615a`)** (`47 notes / 24 units`), ahead of local pinned submodule Edition 34 (`2026-11-28`, `9b3e7d1`).
+  - `grh-compact` @ `72fead1`: **794 modules** (`573 Lib + 219 New + 2 Root`), `112,827` lines (`76,149` LOC; `New/` = `24,850` LOC / `1,571` lemmas/theorems). Author reports clean verification under `nanoda`, `con-leche`, `con-ron`, and `Comparator v4.35.0`, while **`leanprover-community/riemann-hypothesis` passes CI** (`build #15294`, `comparator PR #5828`).
+  - **Honesty Disclosure**: Author's live dashboard explicitly marks external mathematical human refereeing as **"Not yet"** (pending). Furthermore, compiling the full `Lib` + `New.Main` closure requires `>= 64 GiB` RAM, guarded automatically by `src/scripts/link_upstream_grh_bigmem.sh`.
+- **Same-Kernel Bridge**: `lean/lakefile.toml` mounts upstream `Statements.lean` read-only (`globs = ["Statements"]`), enabling `HilbertPolya.UpstreamDirectLink` to prove token-exact `rfl` definitional equalities between upstream `Statements` predicates and local `HilbertPolya.Statements` predicates, plus re-export all 5 upstream `Main` theorem signatures alongside `AlpogeEndgameBlueprint.lean`'s abstract Arakelov covolume (`star_inequality`) and Landau singularity-free Dirichlet integral spine.
+
+### 2. Problem 2 & Problem 3: Zero-RH CAPs Past $p = 7$, $n = 8, 9$, $p = 11$ ($a = 3.33$) and Pure In-Kernel `by decide` Checking
+- Using `m_w`-adaptive Stage-1/Stage-2 Taylor/singular-cap truncations (`D_tay = 92`, `D_tay_in = 48`, `D_sing = 43`, `M_sing = 37`, `K_ser = 26`), `gmpy2` accelerated quadrature, 8,000-bin Schur cusp bounds, smooth `straddle`/`near` refinement, and single-buffer FFT-Lanczos Higham Cholesky Stage 3 with row-chunked `isfinite`:
+  - **`(2.66, 0.35)`**: $m_w=132, K=24, n_c=760 \implies d_{\mathrm{compl}}=0.81841$, margin $= 8.3843 \times 10^{-29}$, `VmHWM = 424.52 MiB`.
+  - **`(2.66, 0.25)`**: $m_w=148, K=44, n_c=1000 \implies d_{\mathrm{compl}}=0.83580$, margin $= 5.0112 \times 10^{-29}$, `VmHWM = 596.36 MiB`.
+  - **`(3.02, 0.35)`**: $m_w=208, K=48, n_c=1120 \implies d_{\mathrm{compl}}=0.79068$, margin $= 9.4539 \times 10^{-40}$, `VmHWM = 578.08 MiB`.
+  - **`(3.02, 0.25)`**: $m_w=300, K=84, n_c=1240 \implies d_{\mathrm{compl}}=0.85283$, margin $= 1.4428 \times 10^{-40}$, `VmHWM = 791.24 MiB`.
+  - **`(3.33, 0.35)`**: $m_w=368, K=80, n_c=1252 \implies d_{\mathrm{compl}}=0.82954$, margin $= 1.1135 \times 10^{-49}$, `VmHWM = 817.36 MiB`.
+  - **`(3.33, 0.25)`**: $m_w=476, K=120, n_c=2200 \implies d_{\mathrm{compl}}=0.78419$, margin $= 7.7124 \times 10^{-50}$, `VmHWM = 832.66 MiB`.
+  - **Empirical $p=13$ (`a=3.62, ω=0.35`) Probe**: `1 - |A_00| = 3.434e-60`, `n_crit = 20` modes near $1$, confirming the rapid growth of $m_w$ and $K$ predicted by `SeesawReduction.channel_count_diverges_of_mode_accumulation`.
+- **In-Kernel Lean Verification (`InKernelIntervalCAP.lean`)**: Replaces floating-point external trust with pure rational interval bounds (`RatInterval`), 4-unrolled bucketed integer $LDL^\top$ Arrow–Schur witnesses (`ArrowSchurBucketCert`, uniform scalar `aOffCap`), and 10-way split `by decide` lemmas — certifying **all 14 points** $a \in \{1.45, 1.75, 2.02, 2.24, 2.66, 3.02, 3.33\} \times \{0.35, 0.25\}$ in Lean's trusted kernel without `maxRecDepth` overrides or `native_decide`.
+
+### 3. Problem 5 & Problem 6: Infinite-Dimensional de Branges Systems and Pure $\omega = 0$ Renormalization
+- **`DeBrangesCanonicalFoundation.lean`**: Upgrades finite-product models to general infinite-dimensional `IsHermiteBiehler E` spaces, reproducing-kernel Gram PSD (`reproducing_kernel_gram_nonneg`), continuous `[0, L]` $2\times 2$ canonical ODE Christoffel–Darboux integral identities, Krein–de Branges forward Hermite–Biehler theorems, and $\ell^p(\mathbb{N})$ Fredholm determinants `fredholmDetP`.
+- **`intrinsic_omega_zero_system.py` + `IntrinsicOmegaZeroSystem.lean`**: Separates strictly $\omega$-free (`Part A`, zero `zeta`/regularizer calls) builders of $K_{1,a} = K_{1,a}^{\mathrm{Arch}} + K_{1,a}^{\mathrm{arith}}$, Archimedean relative determinants $R_{0,\mathrm{int}}(a)$ canceling the $1/\ln M$ boundary-layer drift, and direct $\omega=0$ Fejér–Weil quadratic positivity $W_a = -K_{++,a} \oplus K_{--,a} > 0$ on $L^2(-L, L)$ (`a ∈ [1.2, 10.0]`, matching 300-zero Weil sums to `5.73e-13`). Windowed/finite-$a$ positivity is explicitly separated from unwindowed $a \to +\infty$ pointwise convergence.
+
+### 4. Remaining Long-Horizon Frontiers (Open Problems 7 & 8)
+- **Problem 7 (Unconditional Infinite-Horizon 1D Operator RH Proof)**: Still open — by Theorem `channel_count_diverges_of_mode_accumulation` (`SeesawReduction.lean`), finite-rank/finite-$a$ CAPs face $K_{\min}(a) \to +\infty$ and cannot yield an independent global proof of RH on $L^2(0, \infty)$ without a genuine prime-independent infinite-dimensional closure mechanism.
+- **Problem 8 (Independent 64+ GiB `grh-lean` Full Replay & External Peer Review)**: Full local replay via `src/scripts/link_upstream_grh_bigmem.sh` requires a `>= 64 GiB` RAM machine, and external community human refereeing of `grh-lean` remains open.

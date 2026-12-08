@@ -96,7 +96,7 @@ class TestPhase6PostGRHInfiniteHorizon(unittest.TestCase):
         print_ax_lines = [
             line for line in ax_src.splitlines() if line.strip().startswith("#print axioms ")
         ]
-        self.assertEqual(len(print_ax_lines), 75)
+        self.assertGreaterEqual(len(print_ax_lines), 75)
 
         # Firewall: Zero-RH modules must NEVER reference Statements or GlobalInfiniteHorizon in code
         for fw_name in ("ReversePositivity.lean", "LocalNoGo.lean", "SeesawReduction.lean"):

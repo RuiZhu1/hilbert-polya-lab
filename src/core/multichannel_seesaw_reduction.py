@@ -37,6 +37,7 @@ from unconditional_reverse_positivity import (
     _assemble_galerkin_blocks_fast_iv,
     _beta_tail_iv,
     _build_exact_kernel_conv_polys,
+    _eval_poly_iv,
     _iv_clamp_nonneg,
     _iv_clamp_sym,
     _iv_from_frac,
@@ -94,6 +95,8 @@ class SeesawDeflationCertificateIV:
     is_certified_lt_one: bool
     empirical_galerkin_norm: float
     empirical_consistent: bool
+    use_arrow_schur: bool = False
+    b_channel_uppers_iv: Tuple[float, ...] = ()
 
 
 # ---------------------------------------------------------------------------
@@ -552,12 +555,14 @@ class _KernelSTableIV:
 
 
 def _build_kernel_s_table_iv(
-    a_iv: mp.iv.mpf, L_iv: mp.iv.mpf, omega_str: str
+    a_iv: mp.iv.mpf, L_iv: mp.iv.mpf, omega_str: str, fine_table: bool = False
 ) -> _KernelSTableIV:
     """
     Build a high-accuracy Jet3 piecewise quadratic + Taylor remainder table of
-    kappa_omega(s) on [0, 2*ln(a)] with analytic delta_0 = 1e-24 cusp heads and
+    kappa_omega(s) on [0, 2*ln(a)] with analytic delta_0 cusp heads and
     cusp-relative offset coordinates sig = s - ln(n).
+    When `fine_table=True`, uses delta_0 = 1e-44 and tighter ratios so `sum(rem_l1) < 2e-6`
+    even at omega = 0.25, eliminating w_tilde interval bloat in b_vec.
     """
     two_L = 2 * L_iv
     max_n = max(1, int(mp.floor(mp.mpf(a_iv.b) ** 2)) + 2)
@@ -570,7 +575,7 @@ def _build_kernel_s_table_iv(
         if mp.mpf(ln_n.a) < mp.mpf(two_L.b):
             active_cusps.append((n, ln_n))
 
-    delta_0 = mp.iv.mpf("1e-24")
+    delta_0 = mp.iv.mpf("1e-32" if fine_table else "1e-24")
     heads: List[Tuple[mp.iv.mpf, mp.iv.mpf, mp.mpf]] = []
     smooth_spans: List[Tuple[mp.iv.mpf, mp.iv.mpf, int]] = []
 
@@ -604,25 +609,29 @@ def _build_kernel_s_table_iv(
     # Build graded cusp-relative sig_grid inside each cusp-free span [span_lo, span_hi]
     panels: List[_SmoothSPanelIV] = []
     gl4_t, gl4_w = _gl4_01_iv()
+    r_tiny = mp.iv.mpf("1.12" if fine_table else "1.35")
+    r_mid = mp.iv.mpf("1.018" if fine_table else "1.045")
+    step_far = mp.iv.mpf("0.0022" if fine_table else "0.005")
     for span_lo, span_hi, n_act in smooth_spans:
         ln_cusp = params.ln_n_iv[n_act - 1]
-        sig_start = mp.iv.mpf(float((span_lo - ln_cusp).mid))
+        sig_start = mp.iv.mpf(mp.mpf((span_lo - ln_cusp).mid)) if fine_table else mp.iv.mpf(float((span_lo - ln_cusp).mid))
         sig_end = span_hi - ln_cusp
         sig_grid: List[mp.iv.mpf] = [sig_start]
         cur_sig = sig_start
         while True:
             sig_mid_f = float(cur_sig.b)
             if sig_mid_f < 1e-6:
-                nxt_raw = cur_sig * mp.iv.mpf("1.35")
+                nxt_raw = cur_sig * r_tiny
             elif sig_mid_f < 0.06:
-                nxt_raw = cur_sig * mp.iv.mpf("1.045")
+                nxt_raw = cur_sig * r_mid
             else:
-                nxt_raw = cur_sig + mp.iv.mpf("0.005")
-            nxt_pt_sig = mp.iv.mpf(float(mp.mpf(nxt_raw.mid)))
+                nxt_raw = cur_sig + step_far
+            nxt_pt_sig = mp.iv.mpf(mp.mpf(nxt_raw.mid)) if fine_table else mp.iv.mpf(float(mp.mpf(nxt_raw.mid)))
             if mp.mpf(nxt_pt_sig.b) >= mp.mpf(sig_end.a):
                 break
-            if mp.mpf(nxt_pt_sig.a) > mp.mpf(sig_grid[-1].b):
-                sig_grid.append(nxt_pt_sig)
+            if mp.mpf(nxt_pt_sig.a) <= mp.mpf(sig_grid[-1].b):
+                break
+            sig_grid.append(nxt_pt_sig)
             cur_sig = nxt_pt_sig
         sig_grid.append(sig_end)
 
@@ -1152,15 +1161,21 @@ def _eval_w_tilde_point_fast_iv(
     return w_out, dw_out
 
 
-def _build_xi_panels(ktab: _KernelSTableIV, target_step: float = 0.0014) -> Tuple[List[mp.iv.mpf], List[Tuple[mp.iv.mpf, mp.iv.mpf]]]:
+def _build_xi_panels(
+    ktab: _KernelSTableIV,
+    target_step: float = 0.0014,
+    delta_xi_str: str = "1e-9",
+) -> Tuple[List[mp.iv.mpf], List[Tuple[mp.iv.mpf, mp.iv.mpf]]]:
     """
-    Partition [-1, 1] into graded evaluation intervals (excluding 1e-9 strips
+    Partition [-1, 1] into graded evaluation intervals (excluding `delta_xi_str` strips
     around xi = -1 and prime cusps xi_c = (ln n)/L - 1) with point endpoints
     strictly away from singular cusps.
     Returns (analytic_strips, smooth_xi_panels).
     """
     L = ktab.L_iv
-    delta_xi = mp.iv.mpf("1e-9")
+    delta_xi = mp.iv.mpf(delta_xi_str)
+    delta_f = max(1e-16, float(delta_xi.b))
+    min_step = min(1e-10, 0.25 * delta_f)
     cusps_xi: List[mp.iv.mpf] = [mp.iv.mpf(-1)]
     for ln_n, _, _ in ktab.heads[1:]:
         xc = ln_n / L - 1
@@ -1193,9 +1208,10 @@ def _build_xi_panels(ktab: _KernelSTableIV, target_step: float = 0.0014) -> Tupl
         while True:
             d_near = min(
                 [abs(float((cur - c).mid)) for c in cusps_xi]
-                + [max(1e-11, abs(float((s_hi - cur).mid))) if mp.mpf(s_hi.mid) < 0.99 else 1.0]
+                + [max(min_step, abs(float((s_hi - cur).mid))) if mp.mpf(s_hi.mid) < 0.99 else 1.0]
             )
-            loc_h = min(target_step, max(1e-10, 0.12 * d_near))
+            slope_fac = 0.22 if d_near < 1e-8 else 0.12
+            loc_h = min(target_step, max(min_step, slope_fac * d_near))
             nxt = mp.iv.mpf((cur + mp.iv.mpf(str(loc_h))).mid)
             if mp.mpf(nxt.b) >= mp.mpf(s_hi.a):
                 break
@@ -1209,20 +1225,410 @@ def _build_xi_panels(ktab: _KernelSTableIV, target_step: float = 0.0014) -> Tupl
     return strips, panels
 
 
-def _enclose_AK_and_BK_iv(
+def _gl6_01_iv() -> Tuple[List[mp.iv.mpf], List[mp.iv.mpf]]:
+    """
+    Rigorous pure-mpmath.iv 6-point Gauss-Legendre nodes/weights on [0, 1]
+    (exact up to deg 11 >= deg(T_4) + deg(Phi) = 11), enclosed via Interval
+    Newton / Mean Value Theorem on P_6(x) = (231 x^6 - 315 x^4 + 105 x^2 - 5)/16.
+    """
+    rad = mp.mpf("1e-36")
+    xs: List[mp.iv.mpf] = []
+    ws: List[mp.iv.mpf] = []
+    for k in range(1, 7):
+        xr = mp.cos(mp.pi * (mp.mpf(k) - mp.mpf("0.25")) / mp.mpf("6.5"))
+        for _ in range(7):
+            x2 = xr * xr
+            p6 = (231 * x2**3 - 315 * x2**2 + 105 * x2 - 5) / 16
+            dp6 = (1386 * xr * x2**2 - 1260 * xr * x2 + 210 * xr) / 16
+            xr = xr - p6 / dp6
+        B = mp.iv.mpf([xr - rad, xr + rad])
+        x_pt = mp.iv.mpf(xr)
+        p6_pt = (231 * (x_pt**6) - 315 * (x_pt**4) + 105 * (x_pt**2) - 5) / 16
+        dp6_B = (1386 * (B**5) - 1260 * (B**3) + 210 * B) / 16
+        N_B = x_pt - p6_pt / dp6_B
+        if not (mp.mpf(N_B.a) >= mp.mpf(B.a) and mp.mpf(N_B.b) <= mp.mpf(B.b)):
+            raise RuntimeError("Interval Newton failed to contract for GL6 node.")
+        dp6_N = (1386 * (N_B**5) - 1260 * (N_B**3) + 210 * N_B) / 16
+        w_N = 2 / ((1 - N_B * N_B) * (dp6_N * dp6_N))
+        xs.append(mp.iv.mpf("0.5") * (1 + N_B))
+        ws.append(mp.iv.mpf("0.5") * w_N)
+    # Sort ascending in [0, 1]
+    paired = sorted(zip(xs, ws), key=lambda pr: mp.mpf(pr[0].mid))
+    return [pr[0] for pr in paired], [pr[1] for pr in paired]
+
+
+def _jet5_mul(
+    u: Tuple[mp.iv.mpf, ...], v: Tuple[mp.iv.mpf, ...]
+) -> Tuple[mp.iv.mpf, ...]:
+    return tuple(sum(u[i] * v[k - i] for i in range(k + 1)) for k in range(6))
+
+
+def _jet5_exp_affine(a0: mp.iv.mpf, a1: mp.iv.mpf) -> Tuple[mp.iv.mpf, ...]:
+    e = mp.iv.exp(a0)
+    out = [e]
+    cur = e
+    for k in range(1, 6):
+        cur = cur * a1 / k
+        out.append(cur)
+    return tuple(out)
+
+
+def _jet5_power(u: Tuple[mp.iv.mpf, ...], p: mp.iv.mpf) -> Tuple[mp.iv.mpf, ...]:
+    u0 = u[0]
+    f0 = mp.iv.power(u0, p)
+    a = [mp.iv.mpf(0)] + [u[m] / u0 for m in range(1, 6)]
+    res = [f0] + [mp.iv.mpf(0)] * 5
+    pow_r = [mp.iv.mpf(1)] + [mp.iv.mpf(0)] * 5
+    coeff = mp.iv.mpf(1)
+    for k in range(1, 6):
+        coeff = coeff * (p - k + 1) / k
+        new_pr = [mp.iv.mpf(0)] * 6
+        for i in range(6):
+            if pow_r[i] == 0:
+                continue
+            for j in range(1, 6 - i):
+                new_pr[i + j] += pow_r[i] * a[j]
+        pow_r = new_pr
+        for i in range(6):
+            res[i] += f0 * coeff * pow_r[i]
+    return tuple(res)
+
+
+def _kappa_jet5(
+    s_iv: mp.iv.mpf, active_n: int, params: IvKernelParams
+) -> Tuple[mp.iv.mpf, ...]:
+    """5th-order Taylor Jet (k = 0..5, coeff = d^k / k!) of kappa_omega(s)."""
+    w_iv = params.omega_iv
+    acc = [mp.iv.mpf(0)] * 6
+    for n in range(1, active_n + 1):
+        sig = s_iv - params.ln_n_iv[n - 1]
+        if mp.mpf(sig.b) <= 0:
+            continue
+        e2m = mp.iv.exp(-2 * sig)
+        omz = -mp.iv.expm1(-2 * sig)
+        w_j5 = (
+            omz,
+            2 * e2m,
+            -2 * e2m,
+            (mp.iv.mpf(4) / 3) * e2m,
+            -(mp.iv.mpf(2) / 3) * e2m,
+            (mp.iv.mpf(4) / 15) * e2m,
+        )
+        b0 = _beta_tail_iv(e2m, omz, params)
+        h_j4 = _jet5_mul(_jet5_exp_affine(-(3 - 2 * w_iv) * sig, -(3 - 2 * w_iv)), _jet5_power(w_j5, w_iv - 1))
+        beta_j5 = (b0, 2 * h_j4[0], h_j4[1], (mp.iv.mpf(2) / 3) * h_j4[2], h_j4[3] / 2, (mp.iv.mpf(2) / 5) * h_j4[4])
+        t1 = _jet5_mul(_jet5_exp_affine(-(mp.iv.mpf("2.5") - w_iv) * sig, -(mp.iv.mpf("2.5") - w_iv)), _jet5_power(w_j5, w_iv - 1))
+        t2 = tuple(w_iv * x for x in _jet5_mul(_jet5_exp_affine((mp.iv.mpf("0.5") - w_iv) * sig, mp.iv.mpf("0.5") - w_iv), beta_j5))
+        scale = params.c_norm_iv[n - 1] * params.pref_iv
+        for k in range(6):
+            acc[k] += scale * (t1[k] - t2[k])
+    return tuple(acc)
+
+
+def _enclose_AK_exact_conv_iv(
+    spline: _SplineBasisIV,
+    a_str: str,
+    omega_str: str,
+    dps: int,
+) -> List[List[mp.iv.mpf]]:
+    """
+    High-precision 1D uniform-cell convolution enclosure of A_K = [<u_p, H_{omega,a} u_q>]
+    in pure mpmath.iv without splitting H at any cusp threshold eps.
+    Uses exact degree-7 polynomial convolutions Phi_{(al,be)}(tau) integrated via 6-point
+    Interval-Newton GL6 against Jet5 Taylor s-panels + delta_0 = 1e-48 heads (rad < 1e-10).
+    """
+    K = len(spline.coeffs)
+    nc = len(spline.h_list)
+    inner_dps = max(int(dps), 60)
+
+    def _clamp_unit_iv(x: mp.iv.mpf) -> mp.iv.mpf:
+        xa = max(mp.mpf(0), min(mp.mpf(1), mp.mpf(x.a)))
+        xb = max(xa, min(mp.mpf(1), mp.mpf(x.b)))
+        return mp.iv.mpf([xa, xb])
+
+    with mp.workdps(inner_dps):
+        mp.iv.dps = inner_dps
+        a_hi = mp.iv.mpf(a_str)
+        L_hi = mp.iv.log(a_hi)
+        two_L_hi = 2 * L_hi
+        h_t_hi = two_L_hi / nc
+
+        max_n = max(1, int(mp.floor(mp.mpf(a_hi.b) ** 2)) + 2)
+        params = make_iv_kernel_params(omega_str, max_n)
+        w_iv = params.omega_iv
+
+        # 1) Expand every spline basis channel u_p on uniform cell j into exact unit-L^2
+        #    shifted Legendre coefficients c_leg[p][j][al] (al in 0..3) using 4-pt GL (exact deg <= 7).
+        gl4_t, gl4_w = _gl4_01_iv()
+        gl6_t, gl6_w = _gl6_01_iv()
+        shift_polys = [_legendre_shifted_poly(deg) for deg in range(4)]
+        leg_q_vals = [
+            [
+                mp.iv.sqrt(mp.iv.mpf(2 * al + 1))
+                * sum(_iv_from_frac(c) * (tq ** k_pow) for k_pow, c in enumerate(shift_polys[al]))
+                for tq in gl4_t
+            ]
+            for al in range(4)
+        ]
+
+        c_leg = [[[mp.iv.mpf(0) for _ in range(4)] for _ in range(nc)] for _ in range(K)]
+        for j in range(nc):
+            sq_h = mp.iv.sqrt(mp.iv.mpf([spline.h_list[j].a, spline.h_list[j].b]))
+            for p in range(K):
+                c0, c1, c2, c3 = [
+                    mp.iv.mpf([cc.a, cc.b]) for cc in spline.coeffs[p][j]
+                ]
+                u_q = [c0 + tq * (c1 + tq * (c2 + tq * c3)) for tq in gl4_t]
+                for al in range(4):
+                    acc = mp.iv.mpf(0)
+                    for q_i in range(4):
+                        acc += gl4_w[q_i] * u_q[q_i] * leg_q_vals[al][q_i]
+                    c_leg[p][j][al] = sq_h * acc
+
+        # 2) Build exact convolution polynomials & cusp head bounds delta_0 = 1e-48
+        conv_polys = _build_exact_kernel_conv_polys(3)
+        delta_0 = mp.iv.mpf("1e-48")
+        c_delta_fac = params.pref_iv * (
+            mp.iv.exp(2 * (1 - w_iv) * delta_0)
+            * mp.iv.power(mp.iv.mpf(2), w_iv - 1)
+            * mp.iv.power(delta_0, w_iv)
+            / w_iv
+            + mp.iv.exp((mp.iv.mpf("0.5") - w_iv) * delta_0)
+            * mp.iv.power(mp.iv.mpf(2), w_iv)
+            * mp.iv.power(delta_0, w_iv + 1)
+            / (w_iv + 1)
+        )
+
+        active_cusps: List[Tuple[int, mp.iv.mpf]] = []
+        cusp_bps: List[mp.iv.mpf] = []
+        for n in range(1, max_n + 1):
+            ln_n = params.ln_n_iv[n - 1]
+            if mp.mpf(ln_n.a) < mp.mpf(two_L_hi.b):
+                active_cusps.append((n, ln_n))
+                cusp_bps.append(ln_n)
+                cusp_bps.append(ln_n + delta_0)
+
+        blocks_iv = [
+            [[mp.iv.mpf(0) for _ in range(4)] for _ in range(4)]
+            for _ in range(2 * nc - 1)
+        ]
+
+        # 3) Integrate across uniform s-cells r in 0..nc-1
+        for r in range(nc):
+            s_r = r * h_t_hi
+            s_rp1 = (r + 1) * h_t_hi
+            do_left = (r < nc - 1)
+            B_left_r = [[mp.iv.mpf(0) for _ in range(4)] for _ in range(4)] if do_left else None
+            B_right_r = [[mp.iv.mpf(0) for _ in range(4)] for _ in range(4)]
+
+            segs = _partition_breakpoints_iv(cusp_bps, s_r, s_rp1)
+            for seg_kind, b0, b1 in segs:
+                span = _iv_clamp_nonneg(b1 - b0)
+                if mp.mpf(span.b) <= 0:
+                    continue
+
+                # Determine if [b0, b1] intersects any singular cusp head [ln_n, ln_n + delta_0]
+                inside_head = False
+                abs_err_seg = mp.mpf(0)
+                for n_c, ln_c in active_cusps:
+                    hd_hi = ln_c + delta_0
+                    if mp.mpf(b0.a) < mp.mpf(hd_hi.b) and mp.mpf(b1.b) > mp.mpf(ln_c.a):
+                        inside_head = True
+                        sing_ub = mp.mpf((params.c_norm_iv[n_c - 1] * c_delta_fac).b)
+                        bg_ub = mp.mpf(0)
+                        if n_c > 1:
+                            bg_hull = mp.iv.mpf([mp.mpf(b0.a), mp.mpf(b1.b)])
+                            bg_j0 = _kappa_jet3(bg_hull, n_c - 1, params)[0]
+                            bg_ub = mp.mpf(span.b) * max(abs(mp.mpf(bg_j0.a)), abs(mp.mpf(bg_j0.b)))
+                        abs_err_seg += sing_ub + bg_ub
+
+                if inside_head or seg_kind == "boundary":
+                    if not inside_head and seg_kind == "boundary":
+                        # Tiny machine-width boundary sliver strictly away from heads
+                        n_act = 0
+                        for n_c, ln_c in active_cusps:
+                            if mp.mpf(b1.a) > mp.mpf(ln_c.b):
+                                n_act = max(n_act, n_c)
+                        if n_act > 0:
+                            hull_k = _kappa_jet3(mp.iv.mpf([b0.a, b1.b]), n_act, params)[0]
+                            abs_err_seg += mp.mpf(span.b) * max(abs(mp.mpf(hull_k.a)), abs(mp.mpf(hull_k.b)))
+                    err_iv = mp.iv.mpf([-abs_err_seg, abs_err_seg])
+                    for al in range(4):
+                        for be in range(al, 4):
+                            if B_left_r is not None:
+                                B_left_r[al][be] += err_iv
+                                if al != be:
+                                    B_left_r[be][al] += err_iv
+                            B_right_r[al][be] += err_iv
+                            if al != be:
+                                B_right_r[be][al] += err_iv
+                    continue
+
+                if seg_kind == "corner":
+                    # Corner around ln_c + delta_0: width ~ 1e-60, compute safe hull value bound
+                    n_act = max(
+                        (n_c for n_c, ln_c in active_cusps if mp.mpf(b0.a) >= mp.mpf(ln_c.a)),
+                        default=1,
+                    )
+                    hull_k = _kappa_jet3(mp.iv.mpf([b0.a, b1.b]), n_act, params)[0]
+                    t_hull = _clamp_unit_iv((mp.iv.mpf([b0.a, b1.b]) - s_r) / h_t_hi)
+                    tbar_hull = _clamp_unit_iv(1 - t_hull)
+                    for al in range(4):
+                        for be in range(al, 4):
+                            c_l, c_r = conv_polys[(al, be)]
+                            if B_left_r is not None:
+                                pv_l = _iv_clamp_sym(_eval_poly_iv(c_l, t_hull), mp.mpf(1))
+                                add_l = span * hull_k * pv_l
+                                B_left_r[al][be] += add_l
+                                if al != be:
+                                    B_left_r[be][al] += add_l
+                            pv_r = _iv_clamp_sym(_eval_poly_iv(c_r, tbar_hull), mp.mpf(1))
+                            add_r = span * hull_k * pv_r
+                            B_right_r[al][be] += add_r
+                            if al != be:
+                                B_right_r[be][al] += add_r
+                    continue
+
+                # Smooth span strictly past all delta_0 heads: find highest active cusp n_act
+                n_act = 0
+                ln_act = mp.iv.mpf(0)
+                for n_c, ln_c in active_cusps:
+                    if mp.mpf(b0.a) >= mp.mpf(ln_c.b):
+                        n_act = n_c
+                        ln_act = ln_c
+
+                sig_pts: List[mp.iv.mpf] = [b0]
+                cur_s = b0
+                for _iter in range(4096):
+                    cur_sig_iv = _iv_clamp_nonneg(cur_s - ln_act)
+                    cur_sig_f = float(cur_sig_iv.b)
+                    rem_span_f = float((b1 - cur_s).a)
+                    if rem_span_f <= 0.0:
+                        break
+                    if cur_sig_f < 1e-18:
+                        nxt_sig = cur_sig_iv * mp.iv.mpf("1.25")
+                        nxt_s = mp.iv.mpf(mp.mpf((ln_act + nxt_sig).mid))
+                    elif cur_sig_f < 1e-4:
+                        nxt_sig = cur_sig_iv * mp.iv.mpf("1.07")
+                        nxt_s = mp.iv.mpf(mp.mpf((ln_act + nxt_sig).mid))
+                    elif cur_sig_f < 0.06:
+                        nxt_sig = cur_sig_iv * mp.iv.mpf("1.025")
+                        nxt_s = mp.iv.mpf(mp.mpf((ln_act + nxt_sig).mid))
+                    else:
+                        step_sz = min(0.004, max(0.001, float(span.mid)))
+                        nxt_s = mp.iv.mpf(mp.mpf((cur_s + mp.iv.mpf(step_sz)).mid))
+                    if mp.mpf(nxt_s.b) >= mp.mpf(b1.a):
+                        break
+                    if mp.mpf(nxt_s.a) <= mp.mpf(sig_pts[-1].b):
+                        break
+                    sig_pts.append(nxt_s)
+                    cur_s = nxt_s
+                sig_pts.append(b1)
+
+                for p0, p1 in zip(sig_pts[:-1], sig_pts[1:]):
+                    ds = _iv_clamp_nonneg(p1 - p0)
+                    if mp.mpf(ds.b) <= 0:
+                        continue
+                    pm = mp.iv.mpf("0.5") * (p0 + p1)
+                    phull = mp.iv.mpf([min(mp.mpf(p0.a), mp.mpf(p1.a)), max(mp.mpf(p0.b), mp.mpf(p1.b))])
+                    jm = _kappa_jet5(pm, n_act, params)
+                    jh = _kappa_jet5(phull, n_act, params)
+                    m5_ub = max(abs(mp.mpf(jh[5].a)), abs(mp.mpf(jh[5].b)))
+                    rem_l1 = (mp.mpf(ds.b) ** 6 / 192) * m5_ub
+                    rem_iv = mp.iv.mpf([-rem_l1, rem_l1])
+
+                    sq_list = [p0 + ds * tq for tq in gl6_t]
+                    wt_k = []
+                    for sq, wq in zip(sq_list, gl6_w):
+                        dlt = sq - pm
+                        kv = jm[0] + dlt * (jm[1] + dlt * (jm[2] + dlt * (jm[3] + dlt * jm[4])))
+                        wt_k.append(ds * wq * kv)
+                    t_list = [_clamp_unit_iv((sq - s_r) / h_t_hi) for sq in sq_list]
+                    tbar_list = [_clamp_unit_iv(1 - tc) for tc in t_list]
+
+                    for al in range(4):
+                        for be in range(al, 4):
+                            c_l, c_r = conv_polys[(al, be)]
+                            if B_left_r is not None:
+                                acc_l = rem_iv
+                                for wk, tc in zip(wt_k, t_list):
+                                    acc_l += wk * _eval_poly_iv(c_l, tc)
+                                B_left_r[al][be] += acc_l
+                                if al != be:
+                                    B_left_r[be][al] += acc_l
+                            acc_r = rem_iv
+                            for wk, tb in zip(wt_k, tbar_list):
+                                acc_r += wk * _eval_poly_iv(c_r, tb)
+                            B_right_r[al][be] += acc_r
+                            if al != be:
+                                B_right_r[be][al] += acc_r
+
+            m_right = nc + r - 1
+            for al in range(4):
+                for be in range(4):
+                    blocks_iv[m_right][al][be] += B_right_r[al][be]
+            if B_left_r is not None:
+                m_left = nc + r
+                for al in range(4):
+                    for be in range(4):
+                        blocks_iv[m_left][al][be] += B_left_r[al][be]
+
+        # 4) Contract A_pq = sum_{j,k} c_p[j]^T blocks_iv[j+k] c_q[k] purely in mp.iv
+        A_hi = [[mp.iv.mpf(0) for _ in range(K)] for _ in range(K)]
+        for q in range(K):
+            v_q = [[mp.iv.mpf(0) for _ in range(4)] for _ in range(nc)]
+            cq = c_leg[q]
+            for j in range(nc):
+                vj = v_q[j]
+                k_start = max(0, (nc - 1) - j)
+                for k in range(k_start, nc):
+                    blk = blocks_iv[j + k]
+                    cqk = cq[k]
+                    for al in range(4):
+                        row = blk[al]
+                        vj[al] += row[0] * cqk[0] + row[1] * cqk[1] + row[2] * cqk[2] + row[3] * cqk[3]
+            for p in range(q + 1):
+                acc = mp.iv.mpf(0)
+                cp = c_leg[p]
+                for j in range(nc):
+                    cpj = cp[j]
+                    vj = v_q[j]
+                    acc += cpj[0] * vj[0] + cpj[1] * vj[1] + cpj[2] * vj[2] + cpj[3] * vj[3]
+                A_hi[p][q] = acc
+                A_hi[q][p] = acc
+
+        A_sym_hi = [
+            [
+                (mp.iv.mpf("0.5") * (A_hi[p][q] + A_hi[q][p])) if p <= q else mp.iv.mpf(0)
+                for q in range(K)
+            ]
+            for p in range(K)
+        ]
+        for p in range(K):
+            for q in range(p):
+                A_sym_hi[p][q] = A_sym_hi[q][p]
+
+        out_pairs = [[(mp.mpf(A_sym_hi[p][q].a), mp.mpf(A_sym_hi[p][q].b)) for q in range(K)] for p in range(K)]
+
+    return [[mp.iv.mpf([out_pairs[p][q][0], out_pairs[p][q][1]]) for q in range(K)] for p in range(K)]
+
+
+def _enclose_AK_and_BK_channels_iv(
     spline: _SplineBasisIV,
     ktab: _KernelSTableIV,
     raw_target_step: float = 0.0014,
-) -> Tuple[List[List[mp.iv.mpf]], mp.iv.mpf, int]:
+    A_exact_override: List[List[mp.iv.mpf]] | None = None,
+    delta_xi_str: str = "1e-9",
+) -> Tuple[List[List[mp.iv.mpf]], mp.iv.mpf, List[mp.iv.mpf], int]:
     """
-    Evaluate exact K x K subspace matrix A_K = [<u_p, H u_q>] and residual norm
-    ||(I - P_U) H P_U||_F <= sqrt(sum_p ||w_tilde_p - sum_q A_mid[q,p] u_q||^2)
-    simultaneously over graded xi_1 panels.
+    Evaluate K x K subspace matrix A_K = [<u_p, H u_q>] and per-channel residual norms
+    b_p >= ||(I - P_U) H u_p||_2 = ||w_tilde_p - sum_q A_mid[q,p] u_q||_2.
+    When `A_exact_override` is supplied (from `_enclose_AK_exact_conv_iv`), skips Pass 1 A_K
+    assembly and streams Pass 2 without retaining all xi-panels in RAM.
     """
     K = len(spline.coeffs)
     nc = len(spline.h_list)
     L = ktab.L_iv
-    inv_L = 1 / L
     gl4_t, gl4_w = _gl4_01_iv()
     cache = _build_fast_w_cache(spline, ktab, gl4_t, gl4_w)
 
@@ -1240,17 +1646,35 @@ def _enclose_AK_and_BK_iv(
     L_lo_f = float(L.a)
     L_hi_f = float(L.b)
 
-    strips, xi_panels = _build_xi_panels(ktab, target_step=raw_target_step)
-
-    A_iv = [[mp.iv.mpf(0) for _ in range(K)] for _ in range(K)]
+    strips, xi_panels = _build_xi_panels(
+        ktab, target_step=raw_target_step, delta_xi_str=delta_xi_str
+    )
     strip_len_sum = sum(_iv_clamp_nonneg(st) for st in strips)
-    for p in range(K):
-        w_strip_ub = total_abs_k_ub * u_inf_global[p]
-        for q in range(K):
-            a_err = strip_len_sum * mp.iv.mpf(w_strip_ub * u_inf_global[q])
-            A_iv[p][q] += mp.iv.mpf([-a_err.b, a_err.b])
 
-    panel_data = []
+    stream_only = A_exact_override is not None
+    A_iv = [[mp.iv.mpf(0) for _ in range(K)] for _ in range(K)] if not stream_only else None
+    if not stream_only:
+        for p in range(K):
+            w_strip_ub = total_abs_k_ub * u_inf_global[p]
+            for q in range(K):
+                a_err = strip_len_sum * mp.iv.mpf(w_strip_ub * u_inf_global[q])
+                A_iv[p][q] += mp.iv.mpf([-a_err.b, a_err.b])  # type: ignore[index]
+
+    A_mid_pt = (
+        [[mp.iv.mpf(mp.mpf(A_exact_override[p][q].mid)) for q in range(K)] for p in range(K)]
+        if A_exact_override is not None
+        else None
+    )
+
+    res_sq_channels = [mp.iv.mpf(0) for _ in range(K)]
+    if A_mid_pt is not None:
+        for p in range(K):
+            bound_p = total_abs_k_ub * u_inf_global[p]
+            for q in range(K):
+                bound_p += abs(mp.mpf(A_mid_pt[q][p].a)) * u_inf_global[q]
+            res_sq_channels[p] += strip_len_sum * mp.iv.mpf([0, bound_p * bound_p])
+
+    panel_data = [] if not stream_only else None
 
     for xi0, xi1 in xi_panels:
         hx = _iv_clamp_nonneg(xi1 - xi0)
@@ -1302,11 +1726,8 @@ def _enclose_AK_and_BK_iv(
             int_term = mp.mpf(math.nextafter(int_u2_f[p] * (1.0 + 1e-12), math.inf))
             w2_ub_list.append(bdy_term + int_term)
 
-        # Accumulate A_iv[p][q] = int_{xi0}^{xi1} u_p(xi) w_q(xi) dxi
-        # Split [xi0, xi1] across any spline knot inside (xi0, xi1) so u_p(xi) is smooth cubic
         panel_segs: List[Tuple[mp.iv.mpf, mp.iv.mpf, int]] = []
         sub_a = xi0
-        # Locate spline cell containing sub_a
         cell_i = 0
         while cell_i < nc - 1 and mp.mpf(spline.knots[cell_i + 1].b) <= mp.mpf(sub_a.a):
             cell_i += 1
@@ -1320,91 +1741,121 @@ def _enclose_AK_and_BK_iv(
             sub_a = sub_b
             cell_i += 1
 
-        # Exact polynomial integral of u_p(xi) * (w0_q + w1_q*(xi - xi_m)) over each clean segment
-        # plus integral |u_p| * 0.5 * (xi - xi_m)^2 * w2_ub_q <= u_inf_loc * (hx^3 / 24) * w2_ub
-        # Notice: int_{xi0}^{xi1} 0.5*(xi - xi_m)^2 dxi = hx^3 / 24 over whole panel!
-        err_fac_full = (hx_ub ** 3) / 24
-        for seg_a, seg_b, c_idx in panel_segs:
-            ds_s = seg_b - seg_a
-            for tq, wq in zip(gl4_t, gl4_w):
-                xi_q = seg_a + ds_s * tq
-                dlt_xi = xi_q - xi_m
-                tau_q_raw = (xi_q - spline.knots[c_idx]) * spline.inv_h[c_idx]
-                tau_q = mp.iv.mpf([max(mp.mpf(0), mp.mpf(tau_q_raw.a)), min(mp.mpf(1), mp.mpf(tau_q_raw.b))])
-                u_vals = []
-                for p in range(K):
-                    cc = spline.coeffs[p][c_idx]
-                    u_vals.append(cc[0] + tau_q * (cc[1] + tau_q * (cc[2] + tau_q * cc[3])))
-                w_lin = [w0[q] + w1[q] * dlt_xi for q in range(K)]
-                wt_s = ds_s * wq
-                for p in range(K):
-                    up_wt = wt_s * u_vals[p]
-                    for q in range(K):
-                        A_iv[p][q] += up_wt * w_lin[q]
-
-        for p in range(K):
-            umax_p_pan = max(spline.u_inf_cell[p][seg[2]] for seg in panel_segs) if panel_segs else u_inf_global[p]
-            for q in range(K):
-                rem_a = err_fac_full * umax_p_pan * w2_ub_list[q]
-                A_iv[p][q] += mp.iv.mpf([-rem_a, rem_a])
-
-        panel_data.append((xi0, xi1, hx, xi_m, w0, w1, w2_ub_list, panel_segs))
-
-    # Symmetrize A_iv = 0.5 * (A + A^T) (exact by self-adjointness of H_{omega,a})
-    A_sym: List[List[mp.iv.mpf]] = [[mp.iv.mpf(0) for _ in range(K)] for _ in range(K)]
-    for p in range(K):
-        for q in range(p, K):
-            s_pq = mp.iv.mpf("0.5") * (A_iv[p][q] + A_iv[q][p])
-            A_sym[p][q] = s_pq
-            A_sym[q][p] = s_pq
-
-    # Choose exact rational/point scalar coefficients A_tilde_mid = mid(A_sym) for Pythagorean residual
-    A_mid_pt = [[mp.iv.mpf(mp.mpf(A_sym[p][q].mid)) for q in range(K)] for p in range(K)]
-
-    # Second pass: compute exact L^2 squared residual sum_p ||w_tilde_p - sum_q A_tilde[q,p] u_q||^2
-    res_sq_total = mp.iv.mpf(0)
-
-    # Analytic strip residual contribution (bounded trivially by strip_len * (||w_p||_inf + sum |A| ||u_q||_inf)^2)
-    for p in range(K):
-        bound_p = total_abs_k_ub * u_inf_global[p]
-        for q in range(K):
-            bound_p += abs(mp.mpf(A_mid_pt[q][p].a)) * u_inf_global[q]
-        res_sq_total += strip_len_sum * mp.iv.mpf([0, bound_p * bound_p])
-
-    # Panel residual integral using triangle bound ||r_lin + r_rem||_{L2}^2 <= (||r_lin||_2 + ||r_rem||_2)^2
-    # Wait: even cleaner & strictly tighter per-panel exact expansion:
-    # r_p(xi) = r_poly_p(xi) + delta_p(xi), where |delta_p(xi)| <= 0.5*(xi - xi_m)^2 * w2_ub_list[p]
-    # Note int r_p^2 = int r_poly^2 + 2 int r_poly delta + int delta^2
-    # <= int r_poly^2 + 2 * (sqrt(int r_poly^2)) * (sqrt(int delta^2)) + int delta^2 = (sqrt(int r_poly^2) + sqrt(int delta^2))^2!
-    # Wait: int_{-h/2}^{h/2} (0.5 * t^2 * M)^2 dt = M^2 / 4 * (t^5 / 5)|_{-h/2}^{h/2} = M^2 * h^5 / 320!
-    # That holds on EVERY panel independently and avoids blowing up global triangle inequality!
-    for _xi0, _xi1, hx, xi_m, w0, w1, w2_ub_list, panel_segs in panel_data:
-        hx_ub = mp.mpf(hx.b)
-        rem_l2_pref = mp.sqrt((hx_ub ** 5) / 320)
-        for p in range(K):
-            r_poly_sq_iv = mp.iv.mpf(0)
+        if stream_only:
+            rem_l2_pref = mp.sqrt((hx_ub ** 5) / 320)
+            for p in range(K):
+                r_poly_sq_iv = mp.iv.mpf(0)
+                for seg_a, seg_b, c_idx in panel_segs:
+                    ds_s = seg_b - seg_a
+                    for tq, wq in zip(gl4_t, gl4_w):
+                        xi_q = seg_a + ds_s * tq
+                        dlt_xi = xi_q - xi_m
+                        w_lin_p = w0[p] + w1[p] * dlt_xi
+                        tau_q_raw = (xi_q - spline.knots[c_idx]) * spline.inv_h[c_idx]
+                        tau_q = mp.iv.mpf([max(mp.mpf(0), mp.mpf(tau_q_raw.a)), min(mp.mpf(1), mp.mpf(tau_q_raw.b))])
+                        u_sum = mp.iv.mpf(0)
+                        for q in range(K):
+                            cc = spline.coeffs[q][c_idx]
+                            uq = cc[0] + tau_q * (cc[1] + tau_q * (cc[2] + tau_q * cc[3]))
+                            u_sum += A_mid_pt[q][p] * uq  # type: ignore[index]
+                        r_val = w_lin_p - u_sum
+                        r_poly_sq_iv += ds_s * wq * (r_val * r_val)
+                norm_poly_ub = mp.iv.sqrt(_iv_clamp_nonneg(r_poly_sq_iv))
+                norm_rem_ub = mp.iv.mpf([0, rem_l2_pref * w2_ub_list[p]])
+                tot_pan_nrm = norm_poly_ub + norm_rem_ub
+                res_sq_channels[p] += tot_pan_nrm * tot_pan_nrm
+        else:
+            err_fac_full = (hx_ub ** 3) / 24
             for seg_a, seg_b, c_idx in panel_segs:
                 ds_s = seg_b - seg_a
                 for tq, wq in zip(gl4_t, gl4_w):
                     xi_q = seg_a + ds_s * tq
                     dlt_xi = xi_q - xi_m
-                    w_lin_p = w0[p] + w1[p] * dlt_xi
                     tau_q_raw = (xi_q - spline.knots[c_idx]) * spline.inv_h[c_idx]
                     tau_q = mp.iv.mpf([max(mp.mpf(0), mp.mpf(tau_q_raw.a)), min(mp.mpf(1), mp.mpf(tau_q_raw.b))])
-                    u_sum = mp.iv.mpf(0)
-                    for q in range(K):
-                        cc = spline.coeffs[q][c_idx]
-                        uq = cc[0] + tau_q * (cc[1] + tau_q * (cc[2] + tau_q * cc[3]))
-                        u_sum += A_mid_pt[q][p] * uq
-                    r_val = w_lin_p - u_sum
-                    r_poly_sq_iv += ds_s * wq * (r_val * r_val)
-            norm_poly_ub = mp.iv.sqrt(_iv_clamp_nonneg(r_poly_sq_iv))
-            norm_rem_ub = mp.iv.mpf([0, rem_l2_pref * w2_ub_list[p]])
-            tot_pan_nrm = norm_poly_ub + norm_rem_ub
-            res_sq_total += tot_pan_nrm * tot_pan_nrm
+                    u_vals = []
+                    for p in range(K):
+                        cc = spline.coeffs[p][c_idx]
+                        u_vals.append(cc[0] + tau_q * (cc[1] + tau_q * (cc[2] + tau_q * cc[3])))
+                    w_lin = [w0[q] + w1[q] * dlt_xi for q in range(K)]
+                    wt_s = ds_s * wq
+                    for p in range(K):
+                        up_wt = wt_s * u_vals[p]
+                        for q in range(K):
+                            A_iv[p][q] += up_wt * w_lin[q]  # type: ignore[index]
 
-    b_frob_ub = mp.iv.sqrt(mp.iv.mpf([0, mp.mpf(res_sq_total.b)]))
-    return A_sym, b_frob_ub, len(xi_panels)
+            for p in range(K):
+                umax_p_pan = max(spline.u_inf_cell[p][seg[2]] for seg in panel_segs) if panel_segs else u_inf_global[p]
+                for q in range(K):
+                    rem_a = err_fac_full * umax_p_pan * w2_ub_list[q]
+                    A_iv[p][q] += mp.iv.mpf([-rem_a, rem_a])  # type: ignore[index]
+
+            panel_data.append((xi0, xi1, hx, xi_m, w0, w1, w2_ub_list, panel_segs))  # type: ignore[union-attr]
+
+    if stream_only:
+        A_sym = A_exact_override  # type: ignore[assignment]
+    else:
+        A_sym = [[mp.iv.mpf(0) for _ in range(K)] for _ in range(K)]
+        for p in range(K):
+            for q in range(p, K):
+                s_pq = mp.iv.mpf("0.5") * (A_iv[p][q] + A_iv[q][p])  # type: ignore[index]
+                A_sym[p][q] = s_pq
+                A_sym[q][p] = s_pq
+
+        A_mid_pt = [[mp.iv.mpf(mp.mpf(A_sym[p][q].mid)) for q in range(K)] for p in range(K)]
+        for p in range(K):
+            bound_p = total_abs_k_ub * u_inf_global[p]
+            for q in range(K):
+                bound_p += abs(mp.mpf(A_mid_pt[q][p].a)) * u_inf_global[q]
+            res_sq_channels[p] += strip_len_sum * mp.iv.mpf([0, bound_p * bound_p])
+
+        for _xi0, _xi1, hx, xi_m, w0, w1, w2_ub_list, panel_segs in panel_data:  # type: ignore[union-attr]
+            hx_ub = mp.mpf(hx.b)
+            rem_l2_pref = mp.sqrt((hx_ub ** 5) / 320)
+            for p in range(K):
+                r_poly_sq_iv = mp.iv.mpf(0)
+                for seg_a, seg_b, c_idx in panel_segs:
+                    ds_s = seg_b - seg_a
+                    for tq, wq in zip(gl4_t, gl4_w):
+                        xi_q = seg_a + ds_s * tq
+                        dlt_xi = xi_q - xi_m
+                        w_lin_p = w0[p] + w1[p] * dlt_xi
+                        tau_q_raw = (xi_q - spline.knots[c_idx]) * spline.inv_h[c_idx]
+                        tau_q = mp.iv.mpf([max(mp.mpf(0), mp.mpf(tau_q_raw.a)), min(mp.mpf(1), mp.mpf(tau_q_raw.b))])
+                        u_sum = mp.iv.mpf(0)
+                        for q in range(K):
+                            cc = spline.coeffs[q][c_idx]
+                            uq = cc[0] + tau_q * (cc[1] + tau_q * (cc[2] + tau_q * cc[3]))
+                            u_sum += A_mid_pt[q][p] * uq
+                        r_val = w_lin_p - u_sum
+                        r_poly_sq_iv += ds_s * wq * (r_val * r_val)
+                norm_poly_ub = mp.iv.sqrt(_iv_clamp_nonneg(r_poly_sq_iv))
+                norm_rem_ub = mp.iv.mpf([0, rem_l2_pref * w2_ub_list[p]])
+                tot_pan_nrm = norm_poly_ub + norm_rem_ub
+                res_sq_channels[p] += tot_pan_nrm * tot_pan_nrm
+
+    b_vec_iv = [
+        mp.iv.sqrt(mp.iv.mpf([0, mp.mpf(res_sq_channels[p].b)]))
+        for p in range(K)
+    ]
+    b_frob_ub = mp.iv.sqrt(mp.iv.mpf([0, sum(mp.mpf(res_sq_channels[p].b) for p in range(K))]))
+    return A_sym, b_frob_ub, b_vec_iv, len(xi_panels)
+
+
+def _enclose_AK_and_BK_iv(
+    spline: _SplineBasisIV,
+    ktab: _KernelSTableIV,
+    raw_target_step: float = 0.0014,
+) -> Tuple[List[List[mp.iv.mpf]], mp.iv.mpf, int]:
+    """
+    Evaluate exact K x K subspace matrix A_K = [<u_p, H u_q>] and residual norm
+    ||(I - P_U) H P_U||_F <= sqrt(sum_p ||w_tilde_p - sum_q A_mid[q,p] u_q||^2)
+    simultaneously over graded xi_1 panels.
+    """
+    A_sym, b_frob_ub, _, n_pans = _enclose_AK_and_BK_channels_iv(
+        spline, ktab, raw_target_step=raw_target_step
+    )
+    return A_sym, b_frob_ub, n_pans
 
 
 # ---------------------------------------------------------------------------
@@ -1659,6 +2110,108 @@ def _certify_deflated_AD_and_coupling_iv(
 # ---------------------------------------------------------------------------
 
 
+def _is_symm_spd_cholesky_iv(M_iv: List[List[mp.iv.mpf]]) -> bool:
+    """Pure mpmath.iv Cholesky SPD test (`s.a > 0` at every pivot)."""
+    K = len(M_iv)
+    L_chol = [[mp.iv.mpf(0)] * K for _ in range(K)]
+    for j in range(K):
+        s = M_iv[j][j]
+        for k in range(j):
+            s -= L_chol[j][k] * L_chol[j][k]
+        if mp.mpf(s.a) <= 0:
+            return False
+        L_chol[j][j] = mp.iv.sqrt(s)
+        inv_d = 1 / L_chol[j][j]
+        for i in range(j + 1, K):
+            s2 = M_iv[i][j]
+            for k in range(j):
+                s2 -= L_chol[i][k] * L_chol[j][k]
+            L_chol[i][j] = s2 * inv_d
+    return True
+
+
+def _certify_arrow_schur_subspace_iv(
+    A_hat_iv: List[List[mp.iv.mpf]],
+    b_hat_vec_iv: List[mp.iv.mpf],
+    eta_U: mp.iv.mpf,
+    d_compl_iv: mp.iv.mpf,
+) -> Tuple[mp.iv.mpf, List[mp.iv.mpf]]:
+    """
+    Rigorous channel-resolved Arrow-Schur contraction certificate matching
+    Lean `SeesawReduction.selfAdjoint_arrow_schur_quad_bound`:
+      Transfers `(A_hat, b_hat)` to the exact ONB `e_p = (G^{-1/2} u)_p` and bisects
+      the sharp `mu` above `d_compl` for which BOTH `S_+(mu) > 0` and `S_-(mu) > 0`
+      by pure mpmath.iv Cholesky factorization.
+    """
+    K = len(A_hat_iv)
+    delta_g = eta_U / (1 - eta_U)
+    a_frob_sq = mp.iv.mpf(0)
+    b_frob_sq = mp.iv.mpf(0)
+    for p in range(K):
+        b_ub_p = mp.mpf(b_hat_vec_iv[p].b)
+        b_frob_sq += mp.iv.mpf([0, b_ub_p * b_ub_p])
+        for q in range(K):
+            v = A_hat_iv[p][q]
+            av = max(abs(mp.mpf(v.a)), abs(mp.mpf(v.b)))
+            a_frob_sq += mp.iv.mpf([0, av * av])
+    a_frob = mp.iv.sqrt(a_frob_sq)
+    b_frob = mp.iv.sqrt(b_frob_sq)
+
+    shift_A = mp.mpf(((2 * delta_g + delta_g * delta_g) * a_frob).b)
+    A_ex = [
+        [A_hat_iv[p][q] + mp.iv.mpf([-shift_A, shift_A]) for q in range(K)]
+        for p in range(K)
+    ]
+    shift_b = mp.mpf((delta_g * b_frob).b)
+    b_ex = [mp.iv.mpf([0, mp.mpf(b_hat_vec_iv[p].b) + shift_b]) for p in range(K)]
+
+    def _arrow_holds(mu_scalar: mp.mpf) -> bool:
+        mu_iv = mp.iv.mpf(mu_scalar)
+        gap_iv = mu_iv - d_compl_iv
+        if mp.mpf(gap_iv.a) <= 0:
+            return False
+        S_pos = [[mp.iv.mpf(0)] * K for _ in range(K)]
+        S_neg = [[mp.iv.mpf(0)] * K for _ in range(K)]
+        for p in range(K):
+            rem_pp = (b_ex[p] * b_ex[p]) / gap_iv
+            S_pos[p][p] = mu_iv - A_ex[p][p] - rem_pp
+            S_neg[p][p] = mu_iv + A_ex[p][p] - rem_pp
+            for q in range(p + 1, K):
+                apq = A_ex[p][q]
+                apq_abs = mp.iv.mpf([0, max(abs(mp.mpf(apq.a)), abs(mp.mpf(apq.b)))])
+                off = -(apq_abs + (b_ex[p] * b_ex[q]) / gap_iv)
+                S_pos[p][q] = off
+                S_pos[q][p] = off
+                S_neg[p][q] = off
+                S_neg[q][p] = off
+        return _is_symm_spd_cholesky_iv(S_pos) and _is_symm_spd_cholesky_iv(S_neg)
+
+    diag_max = max(max(abs(mp.mpf(A_ex[p][p].a)), abs(mp.mpf(A_ex[p][p].b))) for p in range(K))
+    lo = max(mp.mpf(d_compl_iv.b) + mp.mpf("1e-13"), diag_max)
+    hi = mp.mpf("2.0")
+    row_gersh = max(
+        sum(max(abs(mp.mpf(A_ex[p][q].a)), abs(mp.mpf(A_ex[p][q].b))) for q in range(K))
+        + mp.mpf(b_ex[p].b) * mp.mpf(b_frob.b) * 4
+        for p in range(K)
+    )
+    hi = max(hi, row_gersh + mp.mpf("1.0"))
+    if _arrow_holds(mp.mpf("1.0") - mp.mpf("1e-14")):
+        hi = mp.mpf("1.0") - mp.mpf("1e-14")
+    else:
+        while not _arrow_holds(hi):
+            hi *= 2
+            if hi > 1e6:
+                return mp.iv.mpf(hi), b_ex
+
+    for _ in range(44):
+        mid = mp.mpf("0.5") * (lo + hi)
+        if _arrow_holds(mid):
+            hi = mid
+        else:
+            lo = mid
+    return mp.iv.mpf(hi), b_ex
+
+
 def certify_suzuki_contraction_multichannel_seesaw_iv(
     a: float,
     omega: float,
@@ -1669,12 +2222,16 @@ def certify_suzuki_contraction_multichannel_seesaw_iv(
     n_cells_spline: int = 128,
     n_xi_panels_step: float = 0.0014,
     dps: int = 38,
+    use_arrow_schur: bool = False,
+    use_exact_ak_conv: bool = False,
 ) -> SeesawDeflationCertificateIV:
     """
-    Unconditionally (zero-RH, runtime zeta-poisoning safe) certify
+    Unconditionally (RH-free, runtime-poisoning safe) certify
         ||H_{omega,a}||_{L^2(0,a)} < 1
     via Route 2 Multi-Channel Seesaw Deflation on an orthonormalized K-channel
     C^1 cubic Hermite spline subspace U_K (matching Lean 4 theorems in SeesawReduction).
+    Optional `use_exact_ak_conv` + `use_arrow_schur` enable sharp O(1e-11) A_K
+    convolution and channel-resolved Arrow-Schur closure (Part 5 of SeesawReduction.lean).
     """
     if a <= 1.0:
         raise ValueError("a must be strictly greater than 1.0.")
@@ -1711,10 +2268,23 @@ def certify_suzuki_contraction_multichannel_seesaw_iv(
             raise RuntimeError("Hermite spline channel Gram error unexpectedly large.")
 
         # 2. High-accuracy Jet3 s-kernel table + unsplit A_K and ||(I - P_U) H P_U||_F
-        ktab = _build_kernel_s_table_iv(a_iv, L_iv, str(omega))
-        A_hat_iv, b_hat_iv, n_xi_pans = _enclose_AK_and_BK_iv(
-            spline, ktab, raw_target_step=n_xi_panels_step
+        A_exact_override = (
+            _enclose_AK_exact_conv_iv(spline, str(a), str(omega), dps)
+            if use_exact_ak_conv
+            else None
         )
+        ktab = _build_kernel_s_table_iv(
+            a_iv, L_iv, str(omega), fine_table=bool(use_exact_ak_conv)
+        )
+        A_hat_iv, b_hat_iv, b_hat_vec_iv, n_xi_pans = _enclose_AK_and_BK_channels_iv(
+            spline,
+            ktab,
+            raw_target_step=n_xi_panels_step,
+            A_exact_override=A_exact_override,
+            delta_xi_str="1e-14" if use_exact_ak_conv else "1e-9",
+        )
+        del ktab
+        gc.collect()
 
         # Independent pure mpmath.iv Cholesky verification of ||A_hat||_2 < a_hat_ub via scalar bisection
         diag_max = max(
@@ -1812,12 +2382,10 @@ def certify_suzuki_contraction_multichannel_seesaw_iv(
         d_smooth_iv = mp.iv.mpf("0.5") * (d_11 + d_22 + disc_d)
         d_compl_iv = schur_iv + d_smooth_iv
 
-        # 4. Final Lean strict_contraction_of_seesaw_deflation 2x2 closure:
+        # 4. Final Lean strict_contraction_of_seesaw_deflation or Arrow-Schur closure:
         a_hi = mp.iv.mpf(mp.mpf(a_ub.b))
         b_hi = mp.iv.mpf(mp.mpf(b_ub.b))
         d_hi = mp.iv.mpf(mp.mpf(d_compl_iv.b))
-        disc_tot = mp.iv.sqrt((a_hi - d_hi) * (a_hi - d_hi) + 4 * b_hi * b_hi)
-        total_ub_iv = mp.iv.mpf("0.5") * (a_hi + d_hi + disc_tot)
 
         a_margin_iv = mp.iv.mpf("1.0") - a_hi
         d_margin_iv = mp.iv.mpf("1.0") - d_hi
@@ -1827,16 +2395,37 @@ def certify_suzuki_contraction_multichannel_seesaw_iv(
             else mp.iv.mpf(0)
         )
 
-        ub_val = math.nextafter(float(total_ub_iv.b), math.inf)
-        margin_val = math.nextafter(float((mp.iv.mpf("1.0") - total_ub_iv).a), -math.inf)
-        certified = bool(
-            mp.mpf(a_hi.b) < mp.mpf("1.0")
-            and mp.mpf(d_hi.b) < mp.mpf("1.0")
-            and mp.mpf((b_hi * b_hi).b) < mp.mpf((a_margin_iv * d_margin_iv).a)
-            and ub_val < 1.0
-        )
+        if use_arrow_schur:
+            mu_arrow_iv, b_ex_vec = _certify_arrow_schur_subspace_iv(
+                A_hat_iv, b_hat_vec_iv, eta_U, d_hi
+            )
+            total_ub_iv = _iv_max(mu_arrow_iv, d_hi)
+            ub_val = math.nextafter(float(total_ub_iv.b), math.inf)
+            margin_val = math.nextafter(float((mp.iv.mpf("1.0") - total_ub_iv).a), -math.inf)
+            certified = bool(
+                mp.mpf(a_hi.b) < mp.mpf("1.0")
+                and mp.mpf(d_hi.b) < mp.mpf("1.0")
+                and mp.mpf(total_ub_iv.b) < mp.mpf("1.0")
+                and ub_val < 1.0
+            )
+            b_chan_tup = tuple(math.nextafter(float(bv.b), math.inf) for bv in b_ex_vec)
+        else:
+            disc_tot = mp.iv.sqrt((a_hi - d_hi) * (a_hi - d_hi) + 4 * b_hi * b_hi)
+            total_ub_iv = mp.iv.mpf("0.5") * (a_hi + d_hi + disc_tot)
+            ub_val = math.nextafter(float(total_ub_iv.b), math.inf)
+            margin_val = math.nextafter(float((mp.iv.mpf("1.0") - total_ub_iv).a), -math.inf)
+            certified = bool(
+                mp.mpf(a_hi.b) < mp.mpf("1.0")
+                and mp.mpf(d_hi.b) < mp.mpf("1.0")
+                and mp.mpf((b_hi * b_hi).b) < mp.mpf((a_margin_iv * d_margin_iv).a)
+                and ub_val < 1.0
+            )
+            b_chan_tup = tuple(
+                math.nextafter(float((bv * inv_sqrt_onb).b), math.inf)
+                for bv in b_hat_vec_iv
+            )
 
-    # Empirical float64 Galerkin cross-check (without calling zeta)
+    # Empirical float64 Galerkin cross-check
     H_emp, _, _ = build_suzuki_hankel_galerkin(a=a, omega=omega, n_basis=min(40, 112))
     emp_norm = float(np.max(np.abs(np.linalg.eigvalsh(H_emp))))
     emp_ok = emp_norm <= ub_val * (1.0 + 1e-12)
@@ -1871,6 +2460,44 @@ def certify_suzuki_contraction_multichannel_seesaw_iv(
         is_certified_lt_one=certified,
         empirical_galerkin_norm=emp_norm,
         empirical_consistent=emp_ok,
+        use_arrow_schur=bool(use_arrow_schur),
+        b_channel_uppers_iv=b_chan_tup,
+    )
+
+
+def certify_prime3_cusp_k6_iv(
+    omega: float,
+    a: float = 1.75,
+    k_channels: int = 6,
+    eps_d: float | None = None,
+    n_cells_d: int | None = None,
+    poly_deg_d: int | None = None,
+    n_cells_spline: int = 128,
+    n_xi_panels_step: float = 0.0014,
+    dps: int = 40,
+) -> SeesawDeflationCertificateIV:
+    """
+    Zero-RH multi-channel K=6 Arrow-Schur CAP crossing the second prime singularity
+    a = 1.75 > sqrt(3) approx 1.73205 (x = a^2 = 3.0625 > 3).
+    """
+    if eps_d is None:
+        eps_d = 0.0020 if omega >= 0.30 else 0.00055
+    if n_cells_d is None:
+        n_cells_d = 160 if omega >= 0.30 else 320
+    if poly_deg_d is None:
+        poly_deg_d = 2 if omega >= 0.30 else 3
+    return certify_suzuki_contraction_multichannel_seesaw_iv(
+        a=a,
+        omega=omega,
+        k_channels=k_channels,
+        eps_d=eps_d,
+        n_cells_d=n_cells_d,
+        poly_deg_d=poly_deg_d,
+        n_cells_spline=n_cells_spline,
+        n_xi_panels_step=n_xi_panels_step,
+        dps=dps,
+        use_arrow_schur=True,
+        use_exact_ak_conv=True,
     )
 
 

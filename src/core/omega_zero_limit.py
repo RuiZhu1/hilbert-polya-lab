@@ -428,15 +428,32 @@ def _eval_C_deriv_batch(s_nodes: np.ndarray, L: float, n_basis: int) -> np.ndarr
 
 
 def _ibp_s_quadrature_nodes(a: float, n_basis: int) -> Tuple[np.ndarray, np.ndarray, float]:
-    """Build piecewise Gauss-Legendre nodes on s in [0, 2*ln(a)] resolving s=0 and s=ln(n)."""
+    """Build cusp-graded Gauss-Legendre nodes on s in [0, 2*ln(a)] resolving s=0 and s=ln(n)."""
     L = math.log(a)
     base_cuts = [0.0, 1e-12, 1e-9, 1e-6, 1e-4, 1e-2, 0.05, 0.12, 0.25, 0.5, 1.0, 2.0 * L]
     for n in range(2, int(a * a) + 1):
         ln_n = math.log(n)
-        base_cuts.extend([ln_n, ln_n + 1e-6, ln_n + 1e-3, ln_n + 2e-2])
-    cuts = sorted(set(c for c in base_cuts if c <= 2.0 * L))
+        base_cuts.extend(
+            [
+                ln_n,
+                ln_n + 1e-12,
+                ln_n + 1e-9,
+                ln_n + 1e-6,
+                ln_n + 1e-4,
+                ln_n + 1e-3,
+                ln_n + 5e-3,
+                ln_n + 2e-2,
+            ]
+        )
+    raw_cuts = sorted(c for c in base_cuts if c <= 2.0 * L)
+    cuts: List[float] = [raw_cuts[0]]
+    for c in raw_cuts[1:]:
+        if c - cuts[-1] > 1e-13:
+            cuts.append(c)
     if cuts[-1] < 2.0 * L - 1e-14:
         cuts.append(2.0 * L)
+    else:
+        cuts[-1] = 2.0 * L
 
     gx, gw = special.roots_legendre(max(24, n_basis + 8))
     s_list: List[float] = []
@@ -1033,6 +1050,67 @@ def compute_continuum_m_omega_stieltjes(
     F_sol = np.linalg.solve(A_mat, rhs)
     a_t0 = 1.0 - math.sqrt(a) * F_sol[-1]
     return float(1.0 / a_t0)
+
+
+def verify_parity_comb_second_order_expansion(
+    a: float = 1.75,
+    n_basis: int = 24,
+    omegas: Sequence[float] = (0.08, 0.04, 0.02, 0.01, 0.005),
+    dps: int = 50,
+) -> Dict[str, object]:
+    """
+    Numerically verify the fixed-a asymptotic expansion formalized in
+    `HilbertPolya.ParityCombExpansion`:
+        ||H_{omega,a} - (R_L + 2*omega*K_1)||_2 = O(omega^2)   as omega -> 0+,
+    together with algebraic contractivity ||H_{omega,a}||_2 < 1 and forced parity
+    block definiteness K_{++} < 0 < K_{--} across active prime cusps (e.g. n=2, 3 at a=1.75).
+    """
+    _validate_even_basis(n_basis)
+    k1_res = compute_first_order_prime_comb_kernel(a=a, n_basis=n_basis, dps=dps)
+    K1 = np.asarray(k1_res["K1"], dtype=float)
+    L = float(k1_res["L"])
+    R_L = np.diag([(-1) ** k for k in range(n_basis)]).astype(float)
+    k1_norm = float(np.linalg.norm(K1, ord=2))
+
+    om_list = sorted([float(w) for w in omegas], reverse=True)
+    rows: List[Dict[str, float]] = []
+    for w in om_list:
+        ibp = build_ibp_hankel_galerkin(a=a, omega=w, n_basis=n_basis, dps=dps)
+        H = np.asarray(ibp["H"], dtype=float)
+        op_norm = float(ibp["op_norm"])
+        err_1 = float(np.linalg.norm(H - R_L, ord=2))
+        err_2 = float(np.linalg.norm(H - (R_L + 2.0 * w * K1), ord=2))
+        rows.append(
+            {
+                "omega": w,
+                "op_norm": op_norm,
+                "gap": float(1.0 - op_norm),
+                "err_1": err_1,
+                "err_1_over_two_omega": err_1 / (2.0 * w),
+                "err_2": err_2,
+                "err_2_over_omega_sq": err_2 / (w * w),
+            }
+        )
+
+    log_w = np.log(np.array([r["omega"] for r in rows], dtype=float))
+    log_e2 = np.log(np.array([max(r["err_2"], 1e-300) for r in rows], dtype=float))
+    slope_o2 = float(np.polyfit(log_w, log_e2, 1)[0])
+    c2_vals = [r["err_2_over_omega_sq"] for r in rows]
+
+    return {
+        "a": float(a),
+        "L": L,
+        "x_cutoff": float(a * a),
+        "n_basis": int(n_basis),
+        "K1_op_norm": k1_norm,
+        "K_pp_max_eig": float(k1_res["K_pp_max_eig"]),
+        "K_mm_min_eig": float(k1_res["K_mm_min_eig"]),
+        "rows": rows,
+        "empirical_o2_slope": slope_o2,
+        "c2_max_ratio": float(max(c2_vals)),
+        "c2_min_ratio": float(min(c2_vals)),
+        "all_contractive": all(r["op_norm"] < 1.0 for r in rows),
+    }
 
 
 if __name__ == "__main__":
