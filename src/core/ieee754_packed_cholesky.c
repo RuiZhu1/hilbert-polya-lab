@@ -1,7 +1,7 @@
 /*
  * ieee754_packed_cholesky.c
  * =========================
- * Self-contained, open-source ISO C99 packed lower-triangular binary64 Cholesky
+ * Self-contained, auditable ISO C99 packed lower-triangular binary64 Cholesky
  * certification kernel for Zero-RH Stage-2 operator norm bounds.
  *
  * Compiled with:
@@ -44,6 +44,15 @@ static int verify_thread_ieee754_env(void) {
     if ((mxcsr & 0xE040U) != 0U) {
         return -2;
     }
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    uint64_t fpcr = 0;
+    __asm__ __volatile__("mrs %0, fpcr" : "=r"(fpcr));
+    /* Bits 22..23: RMode (00 = RN); bit 24: FZ; bit 19: FZ16 */
+    if ((fpcr & 0x01C80000ULL) != 0ULL) {
+        return -2;
+    }
+#else
+#error "Unsupported CPU architecture for hardware FTZ/DAZ verification"
 #endif
     return 0;
 }
@@ -174,6 +183,9 @@ int ieee754_packed_cholesky_certify(
     }
 
     free(col_sums);
+    if (!isfinite(l_max) || !isfinite(max_row_sum)) {
+        return 1;
+    }
     *out_l_max = l_max;
     *out_max_row_sum = max_row_sum;
     return 0;

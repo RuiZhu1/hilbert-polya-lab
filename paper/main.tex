@@ -50,7 +50,7 @@ Together, these spectral-analytic questions organize our investigation around fo
 \item \emph{Local physical no-go boundaries and conditional global closure:} Can simple local physical Hamiltonians free of hidden arithmetic or modular symmetry generate the Riemann spectrum, and conversely, assuming RH/GRH via the Mathlib \texttt{RiemannHypothesis} / \texttt{Statements} contract, do global contraction, sum-rule closure, and Sato hyperfunction limits hold uniformly across all $\omega>0$ and $a\in(0,+\infty)$?
 \end{enumerate}
 
-The remainder of this paper is organized thematically around these four questions: Sec.~\ref{sec:chiral} resolves chiral Dirichlet resolvents and rank-one boundary pollution; Sec.~\ref{sec:suzuki} develops pollution-free log-Galerkin discretization alongside the complete $\omega\to 0^+$, $a\to 1^+$, Schatten--K\"onig, and intrinsic $\omega=0$ renormalization theory; Sec.~\ref{sec:cap} presents the unified Zero-RH computer-assisted contraction hierarchy up to $p=11$ ($a=3.33$), delineates the Lean~4 \texttt{by decide} TCB boundary, and proves the Courant--Fischer $K_{\min}(a)\to+\infty$ multiplicity ceiling; Sec.~\ref{sec:origin_nogo} summarizes local physical no-go obstructions and the five-class structural taxonomy; Sec.~\ref{sec:infinite_horizon} isolates conditional infinite-horizon, sum-rule, and Sato closures under Mathlib's \texttt{RiemannHypothesis} contract (together with same-kernel interface checks); and Sec.~\ref{sec:conclusion} summarizes conclusions, data availability, and open frontiers. Every formal theorem resides in a standalone zero-\texttt{sorry} Lean~4 (\texttt{v4.35.0}) codebase (300 axiom-checked declarations across 19 modules, 11 strictly isolated from RH predicates) \cite{Lean4Moura2021}: Lean~4 provides end-to-end algebraic/calculus proofs, concrete $a=1.05$ Lebesgue-integral bounds, and 14 in-kernel \texttt{by decide} rational $LDL^\top$ matrix certificates alongside formalized Hilbert-space/ODE logical spines, whereas concrete $L^2$ Bochner/integral-operator instantiation and $a \geq 1.45$ continuous singular quadrature and Stage-2 complement norm bounds rest on analytic proofs and the self-contained, auditable ISO~C99/Python interval TCB (detailed per module in Table~\ref{tab:lean_inventory} (Appendix~\ref{app:lean}) with full C99 source listed in Appendix~\ref{app:cap_formulas}, alongside baseline calibration and integer/Conrey--Li benchmarks in Appendices~\ref{app:baseline}--\ref{app:prime_free}).
+The remainder of this paper is organized thematically around these four questions: Sec.~\ref{sec:chiral} resolves chiral Dirichlet resolvents and rank-one boundary pollution; Sec.~\ref{sec:suzuki} develops pollution-free log-Galerkin discretization alongside the complete $\omega\to 0^+$, $a\to 1^+$, Schatten--K\"onig, and intrinsic $\omega=0$ renormalization theory; Sec.~\ref{sec:cap} presents the unified Zero-RH computer-assisted contraction hierarchy up to $p=11$ ($a=3.33$), delineates the Lean~4 \texttt{by decide} TCB boundary, and proves the Courant--Fischer $K_{\min}(a)\to+\infty$ multiplicity ceiling; Sec.~\ref{sec:origin_nogo} summarizes local physical no-go obstructions and the five-class structural taxonomy; Sec.~\ref{sec:infinite_horizon} isolates conditional infinite-horizon, sum-rule, and Sato closures under Mathlib's \texttt{RiemannHypothesis} contract (together with same-kernel interface checks); and Sec.~\ref{sec:conclusion} summarizes conclusions, data availability, and open frontiers. Every formal theorem resides in a standalone zero-\texttt{sorry} Lean~4 (\texttt{v4.35.0}) codebase (300 axiom-checked declarations across 19 modules, 11 strictly isolated from RH predicates) \cite{Lean4Moura2021}: Lean~4 provides end-to-end algebraic/calculus proofs, concrete $a=1.05$ Lebesgue-integral bounds, and 14 in-kernel \texttt{by decide} rational $LDL^\top$ matrix certificates alongside formalized Hilbert-space/ODE logical spines, whereas concrete $L^2$ Bochner/integral-operator instantiation and $a \geq 1.45$ continuous singular quadrature and Stage-2 complement norm bounds rest on analytic proofs and the self-contained, auditable ISO~C99/Python interval TCB (detailed per module in Table~\ref{tab:lean_inventory} (Appendix~\ref{app:lean}) and Appendix~\ref{app:cap_formulas}, alongside baseline calibration and integer/Conrey--Li benchmarks in Appendices~\ref{app:baseline}--\ref{app:prime_free}).
 
 \section{Time-Reversal-Breaking Chiral Dirichlet Resolvents and Rank-One Boundary Pollution}
 \label{sec:chiral}
@@ -298,13 +298,13 @@ Using this hierarchy (Table~\ref{tab:higher_prime_cap}; Figs.~\ref{fig:seesaw_ba
 \begin{itemize}
 \item \emph{Spline seesaw across $p=2$ and $p=3$ ($a=1.45, 1.75$):} Constructing $U_3$ ($K=3$) from orthonormalized $C^1([-L,L])$ cubic Hermite splines (128 cells, Gram error $\leq 7.25\times 10^{-38}$, piecewise \texttt{Jet3} convolution) breaks past $a=\sqrt{2}$ to $a=1.45$ (Fig.~\ref{fig:seesaw_barrier}a). Upgrading to $K=6$ Arrow--Schur with degree-5 interval Taylor (\texttt{Jet5}) and 6-point Gauss--Legendre (\texttt{GL6}) bivariate convolution (\texttt{dps=40}) clears $a = \sqrt{3}$ to $a = 1.75$ even as $1 - \|H_{\omega,a}\|_2$ shrinks below $10^{-8}$ (Fig.~\ref{fig:higher_prime_cap}a).
 \item \emph{Sub-binary64 global-polynomial Cholesky CAP across $n=4$ and $p=5$ ($a=2.02, 2.24$):} Past $a = 2$, $1 - \|H_{\omega,a}\|_2$ drops below binary64 machine epsilon ($2^{-53}\approx 1.11\times 10^{-16}$). Replacing local splines with an arbitrary-precision ($95$--$100\,\mathrm{dps}$) orthonormal global polynomial subspace ($K \in [24, 32]$, $m_w \in [84, 112]$, \texttt{Jet31}, $\delta_0=10^{-108}$, formalized transfer \texttt{basis\_change\_matrix\_quad\_transfer} in \texttt{Prime5GlobalPolySeesaw.lean}) certifies $a = 2.02$ and $a = 2.24 > \sqrt{5}$ down to $+1.430\times 10^{-18}$ (Fig.~\ref{fig:higher_prime_cap}b).
-\item \emph{Adaptive multi-precision Arrow--Schur progression past $p=7, n=8,9$, and $p=11$ ($a=2.66, 3.02, 3.33$):} Combining $m_w$-adaptive Stage-1/2 Bernstein and singular-cap truncations ($D_{\mathrm{tay}} \leq 92$), 8,000-bin Schur cusp estimates, smooth straddling-panel refinement, and a self-contained, auditable ISO~C99 packed lower-triangular \texttt{binary64} Higham Cholesky Stage-2 deflator (requiring only $\frac{1}{2}M_D(M_D+1)\times 8\,\mathrm{B} = 295.44\,\mathrm{MiB}$ at $M_D=8800$ with zero \texttt{binary32} downgrade and zero external BLAS/LAPACK calls; listed verbatim in Appendix~\ref{app:cap_formulas}) paired with 180-step interval Arrow--Schur Stage-3 bounds certifies all six higher-prime milestones strictly under $\leq 828.7\,\mathrm{MiB}$ peak \texttt{VmHWM} down to $+7.792\times 10^{-50}$ (Table~\ref{tab:higher_prime_cap}, Fig.~\ref{fig:higher_prime_cap}c). Beyond $a = 3.33$, an empirical probe at $p = 13$ ($a = 3.62, \omega = 0.35$) shows $1 - |A_{00}| = 3.434\times 10^{-60}$ with $20$ near-unit modes.
+\item \emph{Adaptive multi-precision Arrow--Schur progression past $p=7, n=8,9$, and $p=11$ ($a=2.66, 3.02, 3.33$):} Combining $m_w$-adaptive Stage-1/2 Bernstein and singular-cap truncations ($D_{\mathrm{tay}} \leq 92$), 8,000-bin Schur cusp estimates, smooth straddling-panel refinement, and a self-contained, auditable ISO~C99 packed lower-triangular \texttt{binary64} Higham Cholesky Stage-2 deflator (requiring only $\frac{1}{2}M_D(M_D+1)\times 8\,\mathrm{B} = 295.44\,\mathrm{MiB}$ at $M_D=8800$ with zero \texttt{binary32} downgrade and zero external BLAS/LAPACK calls; Appendix~\ref{app:cap_formulas}) paired with 180-step interval Arrow--Schur Stage-3 bounds certifies all six higher-prime milestones strictly under $\leq 828.7\,\mathrm{MiB}$ peak \texttt{VmHWM} down to $+7.792\times 10^{-50}$ (Table~\ref{tab:higher_prime_cap}, Fig.~\ref{fig:higher_prime_cap}c). Beyond $a = 3.33$, an empirical probe at $p = 13$ ($a = 3.62, \omega = 0.35$) shows $1 - |A_{00}| = 3.434\times 10^{-60}$ with $20$ near-unit modes.
 \end{itemize}
 
 In analytic number theory, strict contraction up to a finite cutoff $a \leq 3.33$ does not by itself imply a zero-free region for $\zeta(s)$, which requires $a \to +\infty$ (obstructed for fixed rank by Theorem~\ref{thm:route2_seesaw}c). Within operator theory, however, Table~\ref{tab:higher_prime_cap} establishes an unconditional regularity result inside the critical strip $\omega \in \{0.25, 0.35\}$: across the entire interval $a \in (1, 3.33]$ spanning the first five prime thresholds $p \in \{2,3,5,7,11\}$, the operators $I \pm H_{\omega,a}$ remain boundedly invertible with strictly accretive Cayley transforms, ensuring without RH that Carleman's determinant scale $m_\omega(a) = \det_2(I+H_{\omega,a})/\det_2(I-H_{\omega,a}) \in (0,+\infty)$, the Dirac mass $\mu_\omega(a)$, and Suzuki's canonical Hamiltonian [Eq.~\eqref{eq:dirac_gauge}] are globally regular and free of blow-up singularities. Quantitatively, advancing unconditional certification from $p = 5$ ($a = 2.24$, margin $1.43\times 10^{-18}$, $K = 32$) through $p = 11$ ($a = 3.33$, margin $7.79\times 10^{-50}$, $K = 120$) spans $32$ orders of magnitude beyond IEEE-754 \texttt{binary64} limits, directly resolving both the super-exponential contraction-gap collapse $-\ln(1 - \|H_{\omega,a}\|_2) \propto a^2$ across successive prime cusps and the inflation of the effective deflation rank $K$ once sub-ULP multi-channel couplings $B_K = (I - P)H_{\omega,a}P$ activate above the single-threshold $K_{\min}(x) \sim \ln x$ staircase.
 
 \begin{table}[!htbp]
-\caption{Unified Zero-RH Arrow--Schur CAP progression crossing $p=2$ ($a=1.45$), $p=3$ ($1.75$), $n=4$ ($2.02$), $p=5$ ($2.24$), $p=7$ ($2.66$), $n=8,9$ ($3.02$), and $p=11$ ($3.33$). All higher-prime Stage-2 coarse-complement bounds $d_{\mathrm{compl}} < 1$ (up to $n_c=2200$, $M_D=8800$) execute in packed lower-triangular IEEE-754 \texttt{binary64} via the self-contained, auditable ISO~C99 kernel \texttt{ieee754\_packed\_cholesky.c} (zero \texttt{binary32} downgrade, zero external BLAS/LAPACK; listed verbatim in Appendix~\ref{app:cap_formulas}), while all 14/14 sub-ULP Stage-3 matrix closures ($10^{-4}\text{--}10^{-50}$) are verified in exact arithmetic inside Lean~4 (\texttt{by decide}).}
+\caption{Unified Zero-RH Arrow--Schur CAP progression crossing $p=2$ ($a=1.45$), $p=3$ ($1.75$), $n=4$ ($2.02$), $p=5$ ($2.24$), $p=7$ ($2.66$), $n=8,9$ ($3.02$), and $p=11$ ($3.33$). All higher-prime Stage-2 coarse-complement bounds $d_{\mathrm{compl}} < 1$ (up to $n_c=2200$, $M_D=8800$) execute in packed lower-triangular IEEE-754 \texttt{binary64} via the self-contained, auditable ISO~C99 kernel \texttt{ieee754\_packed\_cholesky.c} (zero \texttt{binary32} downgrade, zero external BLAS/LAPACK; Appendix~\ref{app:cap_formulas}), while all 14/14 sub-ULP Stage-3 matrix closures ($10^{-4}\text{--}10^{-50}$) are verified in exact arithmetic inside Lean~4 (\texttt{by decide}).}
 \label{tab:higher_prime_cap}
 \begin{ruledtabular}
 \begin{tabular}{ccccccccc}
@@ -653,7 +653,7 @@ d_{\mathrm{err},m} &:= \sqrt{\max\!\bigl(0,\, \min(\overline{\mathrm{hs}_m^2 - \
 \end{equation}
 from which $b_{\mathrm{row}} := \max_{i:\,p_i>0}(\sum_{j=0}^{n_c-1} b_{\mathrm{err},i+j}p_j)/p_i$ and $d_{\mathrm{row}} := \max_{i:\,p_i>0}(\sum_{j=0}^{n_c-1} d_{\mathrm{err},i+j}p_j)/p_i$ bound the cross-projection and tail norms via Collatz--Wielandt Perron vectors $p \in \mathbb{R}_{>0}^{n_c}$.
 
-Letting $Q_0$ orthonormalize the coarse subspace embedding $C_{\mathrm{mid}} \in \mathbb{R}^{M_D\times K}$ with frame discrepancy $\delta_{QR}$ and out-of-space overlap factor $\tau_U$, the helper matrices $W = A_D^{\mathrm{mid}}Q_0$, $M_s = \frac{1}{2}(Q_0^\top W + W^\top Q_0)$, and $T = Q_0 M_s$ are evaluated in IEEE-754 \texttt{binary64} ($u = 2^{-53}$) by direct dense block-row multiplication (zero FFT in the certified TCB; under single-threaded \texttt{FE\_TONEAREST}, evaluation-order-independent inner-product and FMA error bounds satisfy $\leq M_D u \leq \gamma_{M_D+1}$ \cite{Higham2002,JeannerodRump2013,JeannerodRump2018}). A 45-step 1D-FFT Lanczos pass serves solely as an uncertified heuristic for an initial trial shift $\mu_0$. To eliminate both \texttt{binary32} precision loss and closed-source BLAS/LAPACK assumptions while preserving $<850\,\mathrm{MiB}$ peak RAM at $M_D = 8800$, rigorous norm certification of $B_\pm = \mu I_{M_D} \pm A_{D,\mathrm{defl}}^{\mathrm{mid}}$ ($A_{D,\mathrm{defl}}^{\mathrm{mid}} := A_D^{\mathrm{mid}} - W Q_0^\top - Q_0 W^\top + T Q_0^\top$) and $\mu I_{M_D} \pm A_D^{\mathrm{mid}}$ is executed exclusively in \textbf{packed lower-triangular \texttt{binary64}} ($\frac{1}{2}M_D(M_D+1)\times 8\,\mathrm{B} = 295.44\,\mathrm{MiB}$ at $M_D = 8800$) by a self-contained, auditable ISO~C99 kernel (\texttt{ieee754\_\allowbreak packed\_\allowbreak cholesky.c}, compiled with \texttt{gcc -std=c99 -O3 -fno-fast-math -ffp-contract=off -frounding-math}; complete source listed below). At entry, the C99 kernel verifies \texttt{fegetround() == FE\_TONEAREST} and \texttt{x86\_64} \texttt{MXCSR} gradual subnormals (\texttt{FTZ=0, DAZ=0}), computes deterministic non-contracted inner products (plain sequential summation with at most $j+1$ roundings for $j < 8$, and 4-lane tree summation with at most $\lceil j/4\rceil + 5 \leq j+1$ roundings for $j \geq 8$, hence $\leq M_D+1$ IEEE-754 roundings for every $0 \leq j < M_D$), checks finiteness and strict pivot floor $\min_i L_{ii} \geq 16\sqrt{\eta_{\mathrm{tiny}}}$ ($\eta_{\mathrm{tiny}} = 2^{-1022}$), and accumulates $\||L|\,|L|^\top e\|_\infty$ in $O(M_D)$ scratch space. By Higham's Cholesky backward-error theorem \cite{Demmel1984,Higham2002,Rump2010} (with factor $1 + 4M_D u$ enclosing the floating-point row-sum accumulation $L(L^\top e)$, diagonal shift padding $2u(\max_i|(A_{D,\mathrm{defl}}^{\mathrm{mid}})_{ii}|+\mu)$, Demmel--Rump subnormal bound $\mathrm{err}_{\mathrm{uflow}} := 2M_D(M_D+1)\eta_{\mathrm{tiny}}(1+\max_{r\geq c}|L_{rc}|) < 10^{-299}$, and outward rounding via \texttt{math.nextafter(\allowbreak\dots,\allowbreak+inf)}), successful factorization certifies
+Letting $Q_0$ orthonormalize the coarse subspace embedding $C_{\mathrm{mid}} \in \mathbb{R}^{M_D\times K}$ with frame discrepancy $\delta_{QR}$ and out-of-space overlap factor $\tau_U$, the helper matrices $W = A_D^{\mathrm{mid}}Q_0$, $M_s = \frac{1}{2}(Q_0^\top W + W^\top Q_0)$, and $T = Q_0 M_s$ are evaluated in IEEE-754 \texttt{binary64} ($u = 2^{-53}$) by direct dense block-row multiplication (zero FFT in the certified TCB; under single-threaded \texttt{FE\_TONEAREST}, evaluation-order-independent inner-product and FMA error bounds satisfy $\leq M_D u \leq \gamma_{M_D+1}$ \cite{Higham2002,JeannerodRump2013,JeannerodRump2018}). A 45-step 1D-FFT Lanczos pass serves solely as an uncertified heuristic for an initial trial shift $\mu_0$. To eliminate both \texttt{binary32} precision loss and closed-source BLAS/LAPACK assumptions while preserving $<850\,\mathrm{MiB}$ peak RAM at $M_D = 8800$, rigorous norm certification of $B_\pm = \mu I_{M_D} \pm A_{D,\mathrm{defl}}^{\mathrm{mid}}$ ($A_{D,\mathrm{defl}}^{\mathrm{mid}} := A_D^{\mathrm{mid}} - W Q_0^\top - Q_0 W^\top + T Q_0^\top$) and $\mu I_{M_D} \pm A_D^{\mathrm{mid}}$ is executed exclusively in \textbf{packed lower-triangular \texttt{binary64}} ($\frac{1}{2}M_D(M_D+1)\times 8\,\mathrm{B} = 295.44\,\mathrm{MiB}$ at $M_D = 8800$) by a self-contained, auditable ISO~C99 kernel (\texttt{ieee754\_\allowbreak packed\_\allowbreak cholesky.c}, compiled with \texttt{gcc -std=c99 -O3 -fno-fast-math -ffp-contract=off -frounding-math}). At entry, the C99 kernel verifies \texttt{fegetround() == FE\_TONEAREST} and \texttt{x86\_64} \texttt{MXCSR} gradual subnormals (\texttt{FTZ=0, DAZ=0}), computes deterministic non-contracted inner products (plain sequential summation with at most $j+1$ roundings for $j < 8$, and 4-lane tree summation with at most $\lceil j/4\rceil + 5 \leq j+1$ roundings for $j \geq 8$, hence $\leq M_D+1$ IEEE-754 roundings for every $0 \leq j < M_D$), checks finiteness and strict pivot floor $\min_i L_{ii} \geq 16\sqrt{\eta_{\mathrm{tiny}}}$ ($\eta_{\mathrm{tiny}} = 2^{-1022}$), and accumulates $\||L|\,|L|^\top e\|_\infty$ in $O(M_D)$ scratch space. By Higham's Cholesky backward-error theorem \cite{Demmel1984,Higham2002,Rump2010} (with factor $1 + 4M_D u$ enclosing the floating-point row-sum accumulation $L(L^\top e)$, diagonal shift padding $2u(\max_i|(A_{D,\mathrm{defl}}^{\mathrm{mid}})_{ii}|+\mu)$, Demmel--Rump subnormal bound $\mathrm{err}_{\mathrm{uflow}} := 2M_D(M_D+1)\eta_{\mathrm{tiny}}(1+\max_{r\geq c}|L_{rc}|) < 10^{-299}$, and outward rounding via \texttt{math.nextafter(\allowbreak\dots,\allowbreak+inf)}), successful factorization certifies
 \begin{equation}
 \alpha_D \geq \|Q_0^\perp A_D Q_0^\perp\|_2 + \mathrm{err}_{\mathrm{defl}}(M_D, K, u) + \delta_D^\infty, \qquad
 \begin{aligned}
@@ -678,156 +678,6 @@ Bisecting $\mu \in (d_{\mathrm{compl}}, 1)$ down to gap $10^{-55}$ (180 steps), 
 \label{eq:stage3_arrow_matrices}
 \end{equation}
 where $|A_{pq}^{\mathrm{ex}}|_{\mathrm{ub}} := \max\bigl(|\underline{A_{pq}^{\mathrm{ex}}}|, |\overline{A_{pq}^{\mathrm{ex}}}|\bigr)$. Positive definiteness $S_\pm(\mu) \succ 0$ implies $\|H_{\omega,a}\|_{L^2} \leq \mu < 1$ via Theorem~\ref{thm:route2_seesaw}(b). Enclosures $(A^{\mathrm{ex}}, b^{\mathrm{ex}}, d_{\mathrm{compl}}, \mu)$ are outward-rounded to 105 digits, checked under \texttt{mp.iv} Cholesky, and scaled into integer witnesses \texttt{checkArrowSchurBucketCert} verified in Lean~4 via \texttt{by decide} (\texttt{InKernelIntervalCAP.lean}).
-
-\paragraph*{Complete Executable ISO~C99 Source Listing of \texttt{ieee754\_packed\_cholesky.c}.}
-For self-contained auditability of the Stage-2 packed lower-triangular \texttt{binary64} Cholesky certification step (compiled with \texttt{gcc -std=c99 -O3 -fno-fast-math -ffp-contract=off -frounding-math -shared -fPIC}), the complete executable C99 source of \texttt{src/core/ieee754\_packed\_cholesky.c} (omitting only header comment banners) is reproduced verbatim below:
-{\scriptsize
-\begin{verbatim}
-#if defined(__clang__)
-#pragma STDC FP_CONTRACT OFF
-#endif
-
-#include <fenv.h>
-#include <float.h>
-#include <math.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <stdlib.h>
-
-static int verify_thread_ieee754_env(void) {
-    if (fegetround() != FE_TONEAREST) {
-        return -1;
-    }
-#if defined(__x86_64__) || defined(_M_X64)
-    uint32_t mxcsr = 0;
-    __asm__ __volatile__("stmxcsr %0" : "=m"(mxcsr));
-    /* Bits 13..14: rounding control (00 = nearest); bit 15: FTZ; bit 6: DAZ */
-    if ((mxcsr & 0xE040U) != 0U) {
-        return -2;
-    }
-#endif
-    return 0;
-}
-
-int ieee754_packed_cholesky_certify(
-    size_t n,
-    double *ap,
-    double min_piv,
-    double *out_l_max,
-    double *out_max_row_sum
-) {
-    int env_rc = verify_thread_ieee754_env();
-    if (env_rc != 0) {
-        return env_rc;
-    }
-    if (n == 0) {
-        *out_l_max = 0.0;
-        *out_max_row_sum = 0.0;
-        return 0;
-    }
-
-    for (size_t i = 0; i < n; ++i) {
-        double * const row_i = ap + (i * (i + 1)) / 2;
-
-        for (size_t j = 0; j < i; ++j) {
-            const double * const row_j = ap + (j * (j + 1)) / 2;
-            double sum;
-            if (j < 8) {
-                sum = row_i[j];
-                for (size_t k = 0; k < j; ++k) {
-                    sum -= row_i[k] * row_j[k];
-                }
-            } else {
-                double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
-                size_t k = 0;
-                for (; k + 4 <= j; k += 4) {
-                    s0 += row_i[k]     * row_j[k];
-                    s1 += row_i[k + 1] * row_j[k + 1];
-                    s2 += row_i[k + 2] * row_j[k + 2];
-                    s3 += row_i[k + 3] * row_j[k + 3];
-                }
-                double tail = 0.0;
-                for (; k < j; ++k) {
-                    tail += row_i[k] * row_j[k];
-                }
-                sum = row_i[j] - (((s0 + s1) + (s2 + s3)) + tail);
-            }
-            const double lij = sum / row_j[j];
-            if (!isfinite(lij)) {
-                return 1;
-            }
-            row_i[j] = lij;
-        }
-
-        double dsum;
-        if (i < 8) {
-            dsum = row_i[i];
-            for (size_t k = 0; k < i; ++k) {
-                const double lik = row_i[k];
-                dsum -= lik * lik;
-            }
-        } else {
-            double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
-            size_t k = 0;
-            for (; k + 4 <= i; k += 4) {
-                s0 += row_i[k]     * row_i[k];
-                s1 += row_i[k + 1] * row_i[k + 1];
-                s2 += row_i[k + 2] * row_i[k + 2];
-                s3 += row_i[k + 3] * row_i[k + 3];
-            }
-            double tail = 0.0;
-            for (; k < i; ++k) {
-                tail += row_i[k] * row_i[k];
-            }
-            dsum = row_i[i] - (((s0 + s1) + (s2 + s3)) + tail);
-        }
-
-        if (!(dsum > 0.0) || !isfinite(dsum)) {
-            return 1;
-        }
-        const double lii = sqrt(dsum);
-        if (!isfinite(lii) || lii < min_piv) {
-            return 1;
-        }
-        row_i[i] = lii;
-    }
-
-    double *col_sums = (double *)calloc(n, sizeof(double));
-    if (col_sums == NULL) {
-        return -3;
-    }
-
-    double l_max = 0.0;
-    for (size_t i = 0; i < n; ++i) {
-        const double * const row_i = ap + (i * (i + 1)) / 2;
-        for (size_t j = 0; j <= i; ++j) {
-            const double a = fabs(row_i[j]);
-            if (a > l_max) {
-                l_max = a;
-            }
-            col_sums[j] += a;
-        }
-    }
-
-    double max_row_sum = 0.0;
-    for (size_t i = 0; i < n; ++i) {
-        const double * const row_i = ap + (i * (i + 1)) / 2;
-        double rsum = 0.0;
-        for (size_t j = 0; j <= i; ++j) {
-            rsum += fabs(row_i[j]) * col_sums[j];
-        }
-        if (rsum > max_row_sum) {
-            max_row_sum = rsum;
-        }
-    }
-
-    free(col_sums);
-    *out_l_max = l_max;
-    *out_max_row_sum = max_row_sum;
-    return 0;
-}
-\end{verbatim}
-}
 
 \bibliographystyle{apsrev4-2}
 \bibliography{references}
