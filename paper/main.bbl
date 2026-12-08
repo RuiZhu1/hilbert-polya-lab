@@ -6,7 +6,7 @@
 %Control: page (0) single
 %Control: year (1) truncated
 %Control: production of eprint (0) enabled
-\begin{thebibliography}{25}%
+\begin{thebibliography}{24}%
 \makeatletter
 \providecommand \@ifxundefined [1]{%
  \@ifx{#1\undefined}
@@ -118,15 +118,6 @@
   {\url{https://github.com/nasqret/riemann-rev} and
   \url{https://nasqret.github.io/riemann-rev/}} (\bibinfo {year}
   {2026})\BibitemShut {NoStop}%
-\bibitem [{\citenamefont {Zhu}(2026)}]{HilbertPolyaLabRepo2026}%
-  \BibitemOpen
-  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {R.}~\bibnamefont
-  {Zhu}},\ }\href@noop {} {\bibinfo {title} {\texttt{hilbert-polya-lab}: Paired
-  arbitrary-precision spectral/interval algorithms and zero-\texttt{sorry}
-  {Lean~4} formal verification for {Suzuki}--de~{Branges} canonical systems}},\
-  \bibinfo {howpublished} {Open-source software, interval certificates, and
-  formal proofs, \url{https://github.com/RuiZhu1/hilbert-polya-lab}} (\bibinfo
-  {year} {2026})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {de~Moura}\ and\ \citenamefont
   {Ullrich}(2021)}]{Lean4Moura2021}%
   \BibitemOpen
