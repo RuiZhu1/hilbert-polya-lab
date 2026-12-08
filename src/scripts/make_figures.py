@@ -759,18 +759,18 @@ def generate_fig5_omega_zero_prime_comb() -> dict:
         h_r_errs,
         "^--",
         color="#dc2626",
-        label=r"$\max|H_{\omega,a} - R_L| \sim O(\omega)$ ($a=1.55$)",
+        label=r"$\max|H_{\omega,a}^{(M)} - R_L^{(M)}| \sim O(\omega)$ ($a=1.55, M=12$)",
     )
     ax_c.loglog(
         omega_bridge,
         k1_errs,
         "D--",
         color="#7c3aed",
-        label=r"$\max\left|\frac{H_{\omega,a}-R_L}{2\omega} - K_1\right| \sim O(\omega)$",
+        label=r"$\max\left|\frac{H_{\omega,a}^{(M)}-R_L^{(M)}}{2\omega} - K_1^{(M)}\right| \sim O(\omega)$ ($M=12$)",
     )
     ax_c.set_xlabel(r"Deformation parameter $\omega$")
     ax_c.set_ylabel("Operator / Cayley discrepancy")
-    ax_c.set_title(r"(c) Cayley Bridge to $\mathcal{B}(E_{\mathrm{Lag}})$ & Parity Reflection $H_{\omega,a} \to R_L$")
+    ax_c.set_title(r"(c) Cayley Bridge to $\mathcal{B}(E_{\mathrm{Lag}})$ & Galerkin $H_{\omega,a}^{(M)} \to R_L^{(M)}$")
     ax_c.legend(loc="lower right", fontsize=8.0, framealpha=0.93)
 
     # (d) Invariant Dirac canonical functions + pure omega=0+ Schur-complement limit + continuum inset
@@ -1832,10 +1832,10 @@ def generate_fig9_local_nogo_and_emergence_triad() -> dict:
     ax_ins_c.set_title(r"Hurwitz $\psi_z(x) \notin L^2(0,\infty)$", fontsize=7.4, pad=2.0)
     ax_ins_c.legend(loc="upper left", fontsize=6.2, framealpha=0.92)
 
-    # (d) System C: Positive multi-channel seesaw Gram spectrum + Minimal Emergence Triad table
+    # (d) System C: Positive multi-channel seesaw Gram spectrum + Structural Operator Taxonomy table
     evals_g = np.sort(np.linalg.eigvalsh(seesaw["G"]))
     modes = np.arange(1, len(evals_g) + 1)
-    ax_d.bar(modes, evals_g, color="#0d9488", edgecolor="#134e4a", linewidth=0.7, width=0.68, label=r"Eigenvalues of $G = \sum_{k=1}^4 \Theta_k^* \Theta_k \geq 0$")
+    ax_d.bar(modes, evals_g, color="#0d9488", edgecolor="#134e4a", linewidth=0.7, width=0.68, label=r"Eigenvalues of $G = \sum_{k=1}^4 \Theta_k^* \Theta_k > 0$ ($\lambda_{\min} > 0$)")
     ax_d.axhline(0.0, color="#dc2626", linestyle="--", linewidth=1.3)
 
     card = matplotlib.patches.FancyBboxPatch(
@@ -1854,7 +1854,7 @@ def generate_fig9_local_nogo_and_emergence_triad() -> dict:
     ax_d.text(
         0.04,
         0.945,
-        r"Structural Criterion: (1) $xp$ dilation + (2) $\mathbb{Z}$ lattice + (3) Seesaw $\Theta^*\Theta\geq 0$",
+        r"Operator Taxonomy: (1) $xp$ dilation + (2) $\mathbb{Z}$ lattice + (3) Seesaw $G = \sum \Theta_k^*\Theta_k > 0$",
         transform=ax_d.transAxes,
         fontsize=7.3,
         fontweight="bold",
@@ -1894,7 +1894,7 @@ def generate_fig9_local_nogo_and_emergence_triad() -> dict:
     ax_d.set_ylim(-0.08, max(float(np.max(evals_g)) * 1.68, 6.35))
     ax_d.set_xlabel(r"Gram mode index $k$ ($n_{\mathrm{modes}}=18$, $n_{\mathrm{channels}}=4$)")
     ax_d.set_ylabel(r"Eigenvalue $\lambda_k(G)$")
-    ax_d.set_title(r"(d) Structural Emergence Criterion & Seesaw $G = \sum \Theta_k^*\Theta_k \geq 0$")
+    ax_d.set_title(r"(d) Structural Operator Taxonomy & Seesaw $G = \sum \Theta_k^*\Theta_k > 0$")
     ax_d.legend(loc="lower right", fontsize=7.6, framealpha=0.94)
 
     fig.tight_layout()
@@ -2579,8 +2579,8 @@ def _draw_parity_comb_panel(ax_b: plt.Axes, comb_res: dict, *, title: str) -> No
     w_b = np.array([r["omega"] for r in rows_b], dtype=float)
     e1_b = np.array([r["err_1"] for r in rows_b], dtype=float)
     e2_b = np.array([r["err_2"] for r in rows_b], dtype=float)
-    ax_b.loglog(w_b, e1_b, "s--", color="#64748b", linewidth=1.6, markersize=5.2, label=r"$\|H_{\omega,a} - R_L\|_2 \sim O(\omega)$")
-    ax_b.loglog(w_b, e2_b, "o-", color="#7c3aed", linewidth=2.0, markersize=6.0, label=rf"$\|H_{{\omega,a}} - R_L - 2\omega K_1\|_2$ (slope ${comb_res['empirical_o2_slope']:.2f}$)")
+    ax_b.loglog(w_b, e1_b, "s--", color="#64748b", linewidth=1.6, markersize=5.2, label=r"$\|P_M(H_{\omega,a} - R_L)P_M\|_2 \sim O(\omega)$ ($M=24$)")
+    ax_b.loglog(w_b, e2_b, "o-", color="#7c3aed", linewidth=2.0, markersize=6.0, label=rf"$\|P_M(H_{{\omega,a}} - R_L - 2\omega K_1)P_M\|_2$ (slope ${comb_res['empirical_o2_slope']:.2f}$)")
     ax_b.loglog(w_b, 6.5 * (w_b ** 2), ":", color="#4c1d95", linewidth=1.4, label=r"Reference $O(\omega^2)$ scaling")
     ax_b.text(
         0.96,
@@ -2598,8 +2598,8 @@ def _draw_parity_comb_panel(ax_b: plt.Axes, comb_res: dict, *, title: str) -> No
     ax_b.set_xticks([0.005, 0.01, 0.02, 0.04, 0.08])
     ax_b.set_xticklabels([r"$0.005$", r"$0.01$", r"$0.02$", r"$0.04$", r"$0.08$"])
     ax_b.xaxis.set_minor_formatter(NullFormatter())
-    ax_b.set_xlabel(r"Critical-strip parameter $\omega$ ($a = 1.75 > \sqrt{3}$)")
-    ax_b.set_ylabel(r"Operator residual norm $\|\cdot\|_2$")
+    ax_b.set_xlabel(r"Critical-strip parameter $\omega$ ($a = 1.75 > \sqrt{3}$, Galerkin $M = 24$)")
+    ax_b.set_ylabel(r"Compressed Galerkin norm $\|P_M(\cdot)P_M\|_2$")
     ax_b.set_title(title)
     ax_b.legend(loc="upper left", fontsize=7.6, framealpha=0.95)
     ax_b.grid(True, which="both", alpha=0.25)
@@ -2715,7 +2715,7 @@ def generate_fig12_prime3_comb_and_hyperfunction(
     fig, axes = plt.subplots(2, 2, figsize=(13.8, 10.0))
     fig.subplots_adjust(hspace=0.32, wspace=0.24, top=0.94, bottom=0.07, left=0.07, right=0.97)
     _draw_k6_prime3_cap_panel(axes[0, 0], a_35, m_35, a_25, m_25, k6_certs, title=r"(a) Zero-RH $K=6$ Arrow–Schur CAP Across $a = \sqrt{3}$")
-    _draw_parity_comb_panel(axes[0, 1], comb_res, title=r"(b) Fixed-$a$ Parity Comb $H_{\omega,a} = R_L + 2\omega K_1 + O(\omega^2)$")
+    _draw_parity_comb_panel(axes[0, 1], comb_res, title=r"(b) Galerkin Parity Comb $H_{\omega,a}^{(M)} = R_L^{(M)} + 2\omega K_1^{(M)} + O(\omega^2)$ ($M=24$)")
     _draw_sum_rule_panel(axes[1, 0], sum_res, title=r"(c) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
     _draw_sato_hyperfunction_panel(axes[1, 1], sato_res, title=r"(d) $\omega \to 0^+$ Sato Hyperfunction Limit $(A_{\mathrm{norm}}, m_\omega^2 B_{\mathrm{norm}})$")
 
@@ -3317,6 +3317,38 @@ def generate_fig14_six_problems_complete_closure(
     }
 
 
+def _render_thematic_fig7(
+    comb_res: dict,
+    *,
+    fig7_summary: dict | None = None,
+    fig10_summary: dict | None = None,
+) -> None:
+    """Render Thematic Main Fig. 7 (higher-prime Zero-RH CAPs & fixed-a Galerkin parity comb)."""
+    a175_35, m175_35, a175_25, m175_25, k6_certs, p8_payload, p9_payload = _collect_cap_margins(
+        1.75, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+    a224_35, m224_35, a224_25, m224_25, _, _, _ = _collect_cap_margins(
+        2.24, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+    a333_35, m333_35, a333_25, m333_25, _, _, _ = _collect_cap_margins(
+        3.33, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+
+    fig7, axes7 = plt.subplots(2, 2, figsize=(14.0, 10.2))
+    fig7.subplots_adjust(hspace=0.34, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.96)
+    _draw_k6_prime3_cap_panel(axes7[0, 0], a175_35, m175_35, a175_25, m175_25, k6_certs, title=r"(a) Zero-RH $K=6$ Arrow–Schur CAP Across $a = \sqrt{3}$ ($p=3$)")
+    _draw_prime5_cap_panel(axes7[0, 1], a224_35, m224_35, a224_25, m224_25, p8_payload["certificates"], title=r"(b) Sub-Binary64 Global-Poly Cholesky CAP Past $n=4$ & $p=5$")
+    _draw_higher_prime_staircase_panel(
+        axes7[1, 0], a333_35, m333_35, a333_25, m333_25,
+        p9_payload["certificates"], p9_payload["empirical_p13_scaling_probe"], p9_payload,
+        title=r"(c) Zero-RH CAP Staircase to $p=11$ ($a=3.33$, 14/14 Lean $\mathrm{decide}$)",
+    )
+    _draw_parity_comb_panel(axes7[1, 1], comb_res, title=r"(d) Galerkin Parity Comb $H_{\omega,a}^{(M)} = R_L^{(M)} + 2\omega K_1^{(M)} + O(\omega^2)$ ($M=24$)")
+    fig7.savefig(FIG_DIR / "fig7_higher_prime_cap_and_in_kernel_decide.png", dpi=300)
+    fig7.savefig(FIG_DIR / "fig7_higher_prime_cap_and_in_kernel_decide.pdf")
+    plt.close(fig7)
+
+
 def generate_thematic_paper_composite_figures(
     *,
     fig7_summary: dict | None = None,
@@ -3368,16 +3400,6 @@ def generate_thematic_paper_composite_figures(
         fw_pos=fw_pos, fw_exp=fw_exp, fig7_summary=fig7_summary, fig10_summary=fig10_summary,
     )
 
-    a175_35, m175_35, a175_25, m175_25, k6_certs, p8_payload, p9_payload = _collect_cap_margins(
-        1.75, fig7_summary=fig7_summary, fig10_summary=fig10_summary
-    )
-    a224_35, m224_35, a224_25, m224_25, _, _, _ = _collect_cap_margins(
-        2.24, fig7_summary=fig7_summary, fig10_summary=fig10_summary
-    )
-    a333_35, m333_35, a333_25, m333_25, _, _, _ = _collect_cap_margins(
-        3.33, fig7_summary=fig7_summary, fig10_summary=fig10_summary
-    )
-
     # Theme Main Fig 4: Suzuki singular regimes & pure omega = 0 reconstruction
     fig4, axes4 = plt.subplots(2, 2, figsize=(14.0, 10.2))
     fig4.subplots_adjust(hspace=0.34, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.96)
@@ -3390,19 +3412,7 @@ def generate_thematic_paper_composite_figures(
     plt.close(fig4)
 
     # Theme Main Fig 7: Higher-prime Zero-RH CAPs (p=3..11) & fixed-a parity comb
-    fig7, axes7 = plt.subplots(2, 2, figsize=(14.0, 10.2))
-    fig7.subplots_adjust(hspace=0.34, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.96)
-    _draw_k6_prime3_cap_panel(axes7[0, 0], a175_35, m175_35, a175_25, m175_25, k6_certs, title=r"(a) Zero-RH $K=6$ Arrow–Schur CAP Across $a = \sqrt{3}$ ($p=3$)")
-    _draw_prime5_cap_panel(axes7[0, 1], a224_35, m224_35, a224_25, m224_25, p8_payload["certificates"], title=r"(b) Sub-Binary64 Global-Poly Cholesky CAP Past $n=4$ & $p=5$")
-    _draw_higher_prime_staircase_panel(
-        axes7[1, 0], a333_35, m333_35, a333_25, m333_25,
-        p9_payload["certificates"], p9_payload["empirical_p13_scaling_probe"], p9_payload,
-        title=r"(c) Zero-RH CAP Staircase to $p=11$ ($a=3.33$, 14/14 Lean $\mathrm{decide}$)",
-    )
-    _draw_parity_comb_panel(axes7[1, 1], comb_res, title=r"(d) Fixed-$a$ Parity Comb $H_{\omega,a} = R_L + 2\omega K_1 + O(\omega^2)$")
-    fig7.savefig(FIG_DIR / "fig7_higher_prime_cap_and_in_kernel_decide.png", dpi=300)
-    fig7.savefig(FIG_DIR / "fig7_higher_prime_cap_and_in_kernel_decide.pdf")
-    plt.close(fig7)
+    _render_thematic_fig7(comb_res, fig7_summary=fig7_summary, fig10_summary=fig10_summary)
 
     # Theme Main Fig 10: Conditional asymptotics, coupled double limits & grh-lean audit
     fig10, axes10 = plt.subplots(2, 2, figsize=(14.6, 10.4))
@@ -3503,6 +3513,11 @@ def main() -> None:
         action="store_true",
         help="Regenerate only Thematic Fig. 10 (conditional asymptotics & grh-lean audit) and sync to paper/figures/main/.",
     )
+    parser.add_argument(
+        "--only-review-sync",
+        action="store_true",
+        help="Regenerate only Main Figs. 3, 7, 8 (and legacy Fig. 12) and sync paper/figures/main/.",
+    )
     args = parser.parse_args()
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -3584,6 +3599,29 @@ def main() -> None:
             PAPER_MAIN_FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.pdf",
         )
         print("\nRegenerated Thematic Fig. 10 and synced paper/figures/main/fig10_conditional_asymptotics_and_grh_audit.pdf successfully!")
+        return
+
+    if args.only_review_sync:
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
+        fig5_summary = generate_fig5_omega_zero_prime_comb()
+        fig9_summary = generate_fig9_local_nogo_and_emergence_triad()
+        comb_res = verify_parity_comb_second_order_expansion(a=1.75, n_basis=24)
+        fig7_prev = summary.get("fig7_unconditional_reverse_positivity")
+        fig10_prev = summary.get("fig10_route2_multichannel_seesaw")
+        fig12_summary = generate_fig12_prime3_comb_and_hyperfunction(
+            comb_res=comb_res,
+            fig7_summary=fig7_prev,
+            fig10_summary=fig10_prev,
+        )
+        _render_thematic_fig7(comb_res, fig7_summary=fig7_prev, fig10_summary=fig10_prev)
+        summary.update({
+            "fig5_omega_zero_prime_comb": fig5_summary,
+            "fig9_local_nogo_and_emergence_triad": fig9_summary,
+            "fig12_prime3_comb_and_hyperfunction": fig12_summary,
+        })
+        SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        _sync_paper_figure_dirs()
+        print("\nRegenerated Main Figs. 3, 7, 8 (and legacy Fig. 12) and synced paper/figures/main/ successfully!")
         return
 
     if args.refresh_dephased:

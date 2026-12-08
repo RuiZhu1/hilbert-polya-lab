@@ -33,6 +33,7 @@ Verifies all six Hilbert-Polya / grh-lean frontier deliverables:
 from __future__ import annotations
 
 import ast
+import inspect
 import json
 from pathlib import Path
 import re
@@ -41,6 +42,7 @@ import sys
 import unittest
 
 import mpmath as mp
+import numpy as np
 
 LAB_ROOT = Path(__file__).resolve().parents[2]
 CORE_DIR = LAB_ROOT / "src" / "core"
@@ -225,6 +227,24 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
         self.assertEqual(
             _ast_forbidden_zeta_hits_text(p9_path.read_text(encoding="utf-8"), str(p9_path)),
             [],
+        )
+
+        # Ensure the certified CAP deflation path uses zero FFT (FFT is restricted to heuristic Lanczos)
+        defl_src = inspect.getsource(p9cap._certify_deflated_AD_blocks_memlean)
+        self.assertIn("_hankel_blocks_dense_matmat", defl_src)
+        self.assertNotIn("_hankel_blocks_matmat", defl_src)
+        self.assertNotIn("fft", defl_src.lower())
+        rng = np.random.default_rng(7)
+        raw_blk = rng.standard_normal((2 * 17 - 1, 4, 4))
+        sym_blk = 0.5 * (raw_blk + np.swapaxes(raw_blk, 1, 2))
+        test_x = rng.standard_normal((17 * 4, 6))
+        self.assertTrue(
+            np.allclose(
+                p9cap._hankel_blocks_dense_matmat(sym_blk, test_x),
+                p9cap._hankel_blocks_matmat(sym_blk, test_x),
+                rtol=1e-13,
+                atol=1e-13,
+            )
         )
 
         # Runtime mp.zeta / mp.zetazero / mp.iv.zeta poisoning test at (1.45, 0.35)

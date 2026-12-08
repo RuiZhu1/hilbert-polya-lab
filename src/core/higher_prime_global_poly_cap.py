@@ -2346,7 +2346,7 @@ def _certify_overlap_subspace_iv(
 
 
 def _hankel_blocks_matmat(blocks: np.ndarray, X: np.ndarray) -> np.ndarray:
-    """Multiply symmetric block-Hankel operator A[j, k] = blocks[j + k] by vector/matrix X via 1D FFT."""
+    """Multiply symmetric block-Hankel operator A[j, k] = blocks[j + k] by vector/matrix X via 1D FFT (used solely for uncertified Lanczos candidate search)."""
     nc = (blocks.shape[0] + 1) // 2
     d = blocks.shape[1]
     n_cols = X.shape[1] if X.ndim == 2 else 1
@@ -2359,6 +2359,18 @@ def _hankel_blocks_matmat(blocks: np.ndarray, X: np.ndarray) -> np.ndarray:
     Y_conv = np.fft.irfft(F_Y, n=n_fft, axis=0)
     out = Y_conv[nc - 1 : 2 * nc - 1, :, :].reshape(nc * d, n_cols)
     return out if X.ndim == 2 else out[:, 0]
+
+
+def _hankel_blocks_dense_matmat(blocks: np.ndarray, X: np.ndarray) -> np.ndarray:
+    """Multiply symmetric block-Hankel operator A[j, k] = blocks[j + k] by matrix X via direct IEEE-754 dense block-row DGEMM (zero FFT)."""
+    nc = (blocks.shape[0] + 1) // 2
+    d = blocks.shape[1]
+    n = nc * d
+    out = np.empty((n, X.shape[1]), dtype=float)
+    for j in range(nc):
+        row_block = blocks[j : j + nc].transpose(1, 0, 2).reshape(d, n)
+        out[j * d : (j + 1) * d, :] = row_block @ X
+    return out
 
 
 def _op_norm_higham_single_buf(
@@ -2499,7 +2511,6 @@ def _certify_deflated_AD_blocks_memlean(
     u = 2.0 ** -53
     gM = (M_D * u) / (1.0 - M_D * u)
     gK = (K * u) / (1.0 - K * u)
-    g_fft = max(gM, 64.0 * math.ceil(math.log2(max(4, M_D))) * u)
     with _work_iv_dps(max(50, int(mp.iv.dps))):
         Q0, q0_op_ub, q0_frob_ub, sigma_U_iv, tau_U_iv, delta_QR_eff = _certify_overlap_subspace_iv(
             C_mid, E_C_frob, eta_U
@@ -2510,8 +2521,8 @@ def _certify_deflated_AD_blocks_memlean(
         norm_AD_mid = _op_norm_higham_single_buf(blocks_mid)
         norm_AD_iv = mp.iv.mpf(norm_AD_mid) + mp.iv.mpf(delta_D_inf_raw)
         norm_A_frob = math.sqrt(M_D) * norm_AD_mid
-        W = _hankel_blocks_matmat(blocks_mid, Q0)
-        err_W = g_fft * (1.0 + 4.0 * M_D * u) * norm_A_frob * q0_frob_ub
+        W = _hankel_blocks_dense_matmat(blocks_mid, Q0)
+        err_W = gM * (1.0 + 4.0 * M_D * u) * norm_A_frob * q0_frob_ub
         norm_W_f = float(np.linalg.norm(W, "fro")) + err_W
         M_s_raw = Q0.T @ W
         M_s = 0.5 * (M_s_raw + M_s_raw.T)
