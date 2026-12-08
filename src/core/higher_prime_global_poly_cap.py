@@ -2056,9 +2056,31 @@ def _verify_ieee754_rounding_env() -> None:
         raise RuntimeError(f"Non-standard FPU rounding mode detected (fegetround={rnd} != FE_TONEAREST=0)")
 
 
+@contextmanager
+def _single_thread_ieee_blas():
+    """Pin Intel oneMKL to 1 thread locally and verify IEEE-754 FE_TONEAREST + FTZ=0 on that exact OS thread."""
+    mkl_lib = None
+    prev_mkl = None
+    libdir = Path(sys.prefix) / "lib"
+    for cand in ("libmkl_rt.so.2", "libmkl_rt.so"):
+        p = libdir / cand
+        if p.exists():
+            try:
+                mkl_lib = ctypes.CDLL(str(p))
+                prev_mkl = int(mkl_lib.MKL_Set_Num_Threads_Local(1))
+                break
+            except (OSError, AttributeError):
+                mkl_lib = None
+    _verify_ieee754_rounding_env()
+    try:
+        yield
+    finally:
+        if mkl_lib is not None and prev_mkl is not None:
+            mkl_lib.MKL_Set_Num_Threads_Local(int(prev_mkl))
+
+
 def _op_norm_higham_memlean(S: np.ndarray) -> float:
     """Memory-lean Higham Cholesky upper bound on ||S||_2 via Lanczos estimate + in-place overwrite Cholesky."""
-    _verify_ieee754_rounding_env()
     n = S.shape[0]
     u = 2.0 ** -53
     tiny = float(np.finfo(float).tiny)
@@ -2091,39 +2113,40 @@ def _op_norm_higham_memlean(S: np.ndarray) -> float:
     mu = mu0 * (1.0 + 1e-4) + 1e-8
     diag_max = float(np.max(np.abs(np.diag(S))))
     B = np.empty_like(S)
-    while True:
-        err_diag = 2.0 * u * (diag_max + mu)
-        max_err = 0.0
-        ok = True
-        for sign in (-1.0, 1.0):
-            if sign < 0:
-                np.negative(S, out=B)
-            else:
-                np.copyto(B, S)
-            B.flat[:: n + 1] += mu
-            try:
-                L = scipy.linalg.cholesky(B, lower=True, overwrite_a=True, check_finite=False)
-            except scipy.linalg.LinAlgError:
-                ok = False
-                break
-            if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
-                ok = False
-                break
-            if float(np.min(np.diagonal(L))) < min_piv:
-                ok = False
-                break
-            np.abs(L, out=L)
-            l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
-            row_sums = L @ (L.T @ np.ones(n, dtype=float))
-            err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
-            err = gn1 * (1.0 + 4.0 * n * u) * float(np.max(row_sums)) + err_uflow
-            if err > max_err:
-                max_err = err
-            del row_sums
-        if ok:
-            del B
-            return math.nextafter((mu + err_diag + max_err) * (1.0 + 8.0 * u), math.inf)
-        mu = mu * 1.01 + 1e-6
+    with _single_thread_ieee_blas():
+        while True:
+            err_diag = 2.0 * u * (diag_max + mu)
+            max_err = 0.0
+            ok = True
+            for sign in (-1.0, 1.0):
+                if sign < 0:
+                    np.negative(S, out=B)
+                else:
+                    np.copyto(B, S)
+                B.flat[:: n + 1] += mu
+                try:
+                    L = scipy.linalg.cholesky(B, lower=True, overwrite_a=True, check_finite=False)
+                except scipy.linalg.LinAlgError:
+                    ok = False
+                    break
+                if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
+                    ok = False
+                    break
+                if float(np.min(np.diagonal(L))) < min_piv:
+                    ok = False
+                    break
+                np.abs(L, out=L)
+                l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
+                row_sums = L @ (L.T @ np.ones(n, dtype=float))
+                err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
+                err = gn1 * (1.0 + 4.0 * n * u) * float(np.max(row_sums)) + err_uflow
+                if err > max_err:
+                    max_err = err
+                del row_sums
+            if ok:
+                del B
+                return math.nextafter((mu + err_diag + max_err) * (1.0 + 8.0 * u), math.inf)
+            mu = mu * 1.01 + 1e-6
 
 
 def _legendre_iterated_integrals_gmpy(
@@ -2497,38 +2520,39 @@ def _op_norm_higham_single_buf(
         conv_err = 2.0 * u * math.sqrt(frob_sq_64)
 
     ones_vec = np.ones(n, dtype=buf_dtype)
-    while True:
-        err_diag = (4.0 if use_f32 else 2.0) * u * (diag_max + mu)
-        max_err = 0.0
-        ok = True
-        for sign in (-1.0, 1.0):
-            if not (use_f32 and first and sign < 0):
-                _fill_buf(B, sign, compute_frob=False)
-            first = False
-            try:
-                L = scipy.linalg.cholesky(B, lower=True, overwrite_a=True, check_finite=False)
-            except scipy.linalg.LinAlgError:
-                ok = False
-                break
-            if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
-                ok = False
-                break
-            if float(np.min(np.diagonal(L))) < min_piv:
-                ok = False
-                break
-            np.abs(L, out=L)
-            l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
-            row_sums = L @ (L.T @ ones_vec)
-            err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
-            err = gn1 * (1.0 + (8.0 if use_f32 else 4.0) * n * u) * float(np.max(row_sums)) + err_uflow
-            if err > max_err:
-                max_err = err
-            del row_sums
-        if ok:
-            del B, ones_vec
-            gc.collect()
-            return math.nextafter((mu + err_diag + max_err + conv_err) * (1.0 + 16.0 * u), math.inf)
-        mu = mu * 1.01 + (1e-4 if use_f32 else 1e-6)
+    with _single_thread_ieee_blas():
+        while True:
+            err_diag = (4.0 if use_f32 else 2.0) * u * (diag_max + mu)
+            max_err = 0.0
+            ok = True
+            for sign in (-1.0, 1.0):
+                if not (use_f32 and first and sign < 0):
+                    _fill_buf(B, sign, compute_frob=False)
+                first = False
+                try:
+                    L = scipy.linalg.cholesky(B, lower=True, overwrite_a=True, check_finite=False)
+                except scipy.linalg.LinAlgError:
+                    ok = False
+                    break
+                if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
+                    ok = False
+                    break
+                if float(np.min(np.diagonal(L))) < min_piv:
+                    ok = False
+                    break
+                np.abs(L, out=L)
+                l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
+                row_sums = L @ (L.T @ ones_vec)
+                err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
+                err = gn1 * (1.0 + (8.0 if use_f32 else 4.0) * n * u) * float(np.max(row_sums)) + err_uflow
+                if err > max_err:
+                    max_err = err
+                del row_sums
+            if ok:
+                del B, ones_vec
+                gc.collect()
+                return math.nextafter((mu + err_diag + max_err + conv_err) * (1.0 + 16.0 * u), math.inf)
+            mu = mu * 1.01 + (1e-4 if use_f32 else 1e-6)
 
 
 def _certify_deflated_AD_blocks_memlean(

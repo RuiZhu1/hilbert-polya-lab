@@ -247,8 +247,10 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
             )
         )
         p9cap._verify_ieee754_rounding_env()
+        with p9cap._single_thread_ieee_blas():
+            pass
         chol_src = inspect.getsource(p9cap._op_norm_higham_single_buf)
-        self.assertIn("_verify_ieee754_rounding_env", chol_src)
+        self.assertIn("_single_thread_ieee_blas", chol_src)
         self.assertIn("min_piv", chol_src)
         self.assertIn("err_uflow", chol_src)
         dense_sym = p9cap._hankel_blocks_dense_matmat(sym_blk, np.eye(17 * 4))
