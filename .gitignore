@@ -4,10 +4,11 @@ lean/.lake/
 *.ilean
 *.trace
 
-# Python caches
+# Python caches & compiled local C kernels
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

@@ -6,7 +6,7 @@
 %Control: page (0) single
 %Control: year (1) truncated
 %Control: production of eprint (0) enabled
-\begin{thebibliography}{26}%
+\begin{thebibliography}{27}%
 \makeatletter
 \providecommand \@ifxundefined [1]{%
  \@ifx{#1\undefined}
@@ -109,15 +109,6 @@
   \texttt{72fead1})}},\ \bibinfo {howpublished} {Announcement note and formal
   repository \url{https://github.com/lsernau/grh-lean}} (\bibinfo {year}
   {2026})\BibitemShut {NoStop}%
-\bibitem [{\citenamefont {{riemann-rev Contributors}}(2026)}]{RiemannRev2026}%
-  \BibitemOpen
-  \bibfield  {author} {\bibinfo {author} {\bibnamefont {{riemann-rev
-  Contributors}}},\ }\href@noop {} {\bibinfo {title} {Riemann proof atlas and
-  structured audit repository (\texttt{riemann-rev}, {Edition~40}, commit
-  \texttt{b44615a})}},\ \bibinfo {howpublished}
-  {\url{https://github.com/nasqret/riemann-rev} and
-  \url{https://nasqret.github.io/riemann-rev/}} (\bibinfo {year}
-  {2026})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {de~Moura}\ and\ \citenamefont
   {Ullrich}(2021)}]{Lean4Moura2021}%
   \BibitemOpen
@@ -203,6 +194,15 @@
   the zeros of the {Riemann} zeta function'' '}},\ \bibinfo {howpublished}
   {arXiv preprint arXiv:1705.06767v1} (\bibinfo {year}
   {2017}{\natexlab{b}})\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {{riemann-rev Contributors}}(2026)}]{RiemannRev2026}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibnamefont {{riemann-rev
+  Contributors}}},\ }\href@noop {} {\bibinfo {title} {Riemann proof atlas and
+  structured audit repository (\texttt{riemann-rev}, {Edition~40}, commit
+  \texttt{b44615a})}},\ \bibinfo {howpublished}
+  {\url{https://github.com/nasqret/riemann-rev} and
+  \url{https://nasqret.github.io/riemann-rev/}} (\bibinfo {year}
+  {2026})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Guinand}(1948)}]{Guinand1948}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {A.~P.}\ \bibnamefont
@@ -237,18 +237,27 @@
   {Proceedings of the National Academy of Sciences}\ }\textbf {\bibinfo
   {volume} {41}},\ \bibinfo {pages} {312} (\bibinfo {year} {1955})}\BibitemShut
   {NoStop}%
+\bibitem [{\citenamefont {Jeannerod}\ and\ \citenamefont
+  {Rump}(2013)}]{JeannerodRump2013}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {C.-P.}\ \bibnamefont
+  {Jeannerod}}\ and\ \bibinfo {author} {\bibfnamefont {S.~M.}\ \bibnamefont
+  {Rump}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal} {SIAM
+  Journal on Matrix Analysis and Applications}\ }\textbf {\bibinfo {volume}
+  {34}},\ \bibinfo {pages} {749} (\bibinfo {year} {2013})}\BibitemShut
+  {NoStop}%
+\bibitem [{\citenamefont {Jeannerod}\ and\ \citenamefont
+  {Rump}(2018)}]{JeannerodRump2018}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {C.-P.}\ \bibnamefont
+  {Jeannerod}}\ and\ \bibinfo {author} {\bibfnamefont {S.~M.}\ \bibnamefont
+  {Rump}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal}
+  {Mathematics of Computation}\ }\textbf {\bibinfo {volume} {87}},\ \bibinfo
+  {pages} {803} (\bibinfo {year} {2018})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Demmel}(1984)}]{Demmel1984}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {J.}~\bibnamefont
   {Demmel}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal} {SIAM
   Journal on Scientific and Statistical Computing}\ }\textbf {\bibinfo {volume}
   {5}},\ \bibinfo {pages} {887} (\bibinfo {year} {1984})}\BibitemShut {NoStop}%
-\bibitem [{\citenamefont {Jeannerod}\ and\ \citenamefont
-  {Rump}(2013)}]{JeannerodRump2013}%
-  \BibitemOpen
-  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {C.-P.}\ \bibnamefont
-  {Jeannerod}}\ and\ \bibinfo {author} {\bibfnamefont {S.~M.}\ \bibnamefont
-  {Rump}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal}
-  {Mathematics of Computation}\ }\textbf {\bibinfo {volume} {82}},\ \bibinfo
-  {pages} {803} (\bibinfo {year} {2013})}\BibitemShut {NoStop}%
 \end{thebibliography}%

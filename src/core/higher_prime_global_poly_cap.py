@@ -43,7 +43,7 @@ from typing import Dict, List, Sequence, Tuple
 import gmpy2
 import mpmath as mp
 import numpy as np
-import scipy.linalg
+import os
 
 if __package__:
     from .multichannel_seesaw_reduction import _is_symm_spd_cholesky_iv
@@ -2079,8 +2079,77 @@ def _single_thread_ieee_blas():
             mkl_lib.MKL_Set_Num_Threads_Local(int(prev_mkl))
 
 
+_PACKED_CHOLESKY_LIB: ctypes.CDLL | None = None
+
+
+def _load_ieee754_packed_cholesky_lib() -> ctypes.CDLL:
+    """Compile (if needed) and load the open-source ISO C99 strict-IEEE-754 packed binary64 Cholesky kernel."""
+    global _PACKED_CHOLESKY_LIB
+    if _PACKED_CHOLESKY_LIB is not None:
+        return _PACKED_CHOLESKY_LIB
+    core_dir = Path(__file__).resolve().parent
+    c_src = core_dir / "ieee754_packed_cholesky.c"
+    so_path = core_dir / "_ieee754_packed_cholesky.so"
+    if (not so_path.exists()) or (so_path.stat().st_mtime < c_src.stat().st_mtime):
+        tmp_so = core_dir / f"_ieee754_packed_cholesky.{os.getpid() if 'os' in globals() else int(time.time() * 1e6)}.so"
+        cmd = [
+            "gcc",
+            "-std=c99",
+            "-O3",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-frounding-math",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            "-o",
+            str(tmp_so),
+            str(c_src),
+            "-lm",
+        ]
+        subprocess.run(cmd, check=True)
+        tmp_so.replace(so_path)
+    lib = ctypes.CDLL(str(so_path))
+    lib.ieee754_packed_cholesky_certify.argtypes = [
+        ctypes.c_size_t,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.c_double,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ieee754_packed_cholesky_certify.restype = ctypes.c_int
+    _PACKED_CHOLESKY_LIB = lib
+    return lib
+
+
+def _certify_packed_cholesky_c99(n: int, ap: np.ndarray, min_piv: float) -> Tuple[bool, float, float]:
+    """Run open-source C99 strict-IEEE-754 packed binary64 Cholesky in-place on `ap`."""
+    if ap.dtype != np.float64 or not ap.flags["C_CONTIGUOUS"] or ap.size != (n * (n + 1)) // 2:
+        raise ValueError("Packed Cholesky buffer must be C-contiguous float64 of size n*(n+1)//2")
+    lib = _load_ieee754_packed_cholesky_lib()
+    l_max = ctypes.c_double(0.0)
+    r_sum = ctypes.c_double(0.0)
+    rc = int(
+        lib.ieee754_packed_cholesky_certify(
+            n,
+            ap.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+            float(min_piv),
+            ctypes.byref(l_max),
+            ctypes.byref(r_sum),
+        )
+    )
+    if rc == 0:
+        return True, float(l_max.value), float(r_sum.value)
+    if rc == 1:
+        return False, 0.0, 0.0
+    raise RuntimeError(f"IEEE-754 environment or allocation check failed in C99 packed Cholesky (rc={rc})")
+
+
 def _op_norm_higham_memlean(S: np.ndarray) -> float:
-    """Memory-lean Higham Cholesky upper bound on ||S||_2 via Lanczos estimate + in-place overwrite Cholesky."""
+    """Memory-lean Higham Cholesky upper bound on ||S||_2 via Lanczos estimate + C99 packed binary64 Cholesky."""
+    _verify_ieee754_rounding_env()
     n = S.shape[0]
     u = 2.0 ** -53
     tiny = float(np.finfo(float).tiny)
@@ -2112,39 +2181,30 @@ def _op_norm_higham_memlean(S: np.ndarray) -> float:
     mu0 = float(np.max(np.abs(np.linalg.eigvalsh(T_mat[:m_lanc, :m_lanc]))))
     mu = mu0 * (1.0 + 1e-4) + 1e-8
     diag_max = float(np.max(np.abs(np.diag(S))))
-    B = np.empty_like(S)
+    ap = np.empty((n * (n + 1)) // 2, dtype=np.float64)
     with _single_thread_ieee_blas():
         while True:
             err_diag = 2.0 * u * (diag_max + mu)
             max_err = 0.0
             ok = True
             for sign in (-1.0, 1.0):
-                if sign < 0:
-                    np.negative(S, out=B)
-                else:
-                    np.copyto(B, S)
-                B.flat[:: n + 1] += mu
-                try:
-                    L = scipy.linalg.cholesky(B, lower=True, overwrite_a=True, check_finite=False)
-                except scipy.linalg.LinAlgError:
+                for r in range(n):
+                    off = (r * (r + 1)) // 2
+                    if sign < 0:
+                        ap[off : off + r + 1] = -S[r, : r + 1]
+                    else:
+                        ap[off : off + r + 1] = S[r, : r + 1]
+                    ap[off + r] += mu
+                ok_c, l_max, max_rsum = _certify_packed_cholesky_c99(n, ap, min_piv)
+                if not ok_c:
                     ok = False
                     break
-                if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
-                    ok = False
-                    break
-                if float(np.min(np.diagonal(L))) < min_piv:
-                    ok = False
-                    break
-                np.abs(L, out=L)
-                l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
-                row_sums = L @ (L.T @ np.ones(n, dtype=float))
                 err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
-                err = gn1 * (1.0 + 4.0 * n * u) * float(np.max(row_sums)) + err_uflow
+                err = gn1 * (1.0 + 4.0 * n * u) * max_rsum + err_uflow
                 if err > max_err:
                     max_err = err
-                del row_sums
             if ok:
-                del B
+                del ap
                 return math.nextafter((mu + err_diag + max_err) * (1.0 + 8.0 * u), math.inf)
             mu = mu * 1.01 + 1e-6
 
@@ -2422,22 +2482,22 @@ def _hankel_blocks_dense_matmat(blocks: np.ndarray, X: np.ndarray) -> np.ndarray
 
 def _op_norm_higham_single_buf(
     blocks_mid: np.ndarray,
-    Q0: Optional[np.ndarray] = None,
-    W: Optional[np.ndarray] = None,
-    T: Optional[np.ndarray] = None,
+    Q0: np.ndarray | None = None,
+    W: np.ndarray | None = None,
+    T: np.ndarray | None = None,
 ) -> float:
-    """Single-buffer Higham Cholesky upper bound using FFT block-Hankel Lanczos + in-place overwrite Cholesky.
+    """Packed lower-triangular pure-binary64 Higham Cholesky upper bound via open-source ISO C99 kernel.
 
-    Uses float64 when n <= 6400; switches automatically to float32 single buffer for n > 6400
-    (with certified float32->float64 Frobenius conversion + Wilkinson Cholesky error bounds)
-    to keep peak RSS strictly bounded.
+    Executes across all dimensions n (including n = 8800, packed buffer 295.44 MiB) exclusively in
+    IEEE-754 binary64 (u = 2^-53) with zero binary32 downgrade and zero closed-source LAPACK calls.
     """
     _verify_ieee754_rounding_env()
     nc = (blocks_mid.shape[0] + 1) // 2
     d = blocks_mid.shape[1]
     n = nc * d
-    use_f32 = n > 6400
-    u = 2.0 ** -24 if use_f32 else 2.0 ** -53
+    u = 2.0 ** -53
+    tiny = float(np.finfo(np.float64).tiny)
+    min_piv = 16.0 * math.sqrt(tiny)
     gn1 = ((n + 1) * u) / (1.0 - (n + 1) * u)
 
     def _matvec(v: np.ndarray) -> np.ndarray:
@@ -2472,7 +2532,7 @@ def _op_norm_higham_single_buf(
             v_prev = v
             v = w / beta
     mu0 = float(np.max(np.abs(np.linalg.eigvalsh(T_mat[:m_lanc, :m_lanc]))))
-    mu = mu0 * (1.0 + (1e-3 if use_f32 else 1e-4)) + (1e-5 if use_f32 else 1e-8)
+    mu = mu0 * (1.0 + 1e-4) + 1e-8
 
     diag_blocks = blocks_mid[0 : 2 * nc - 1 : 2]
     diag_vals = np.diagonal(diag_blocks, axis1=1, axis2=2).reshape(n).copy()
@@ -2482,77 +2542,43 @@ def _op_norm_higham_single_buf(
     diag_max = float(np.max(np.abs(diag_vals)))
     del diag_vals
 
-    def _fill_buf(B: np.ndarray, sign: float, compute_frob: bool = False) -> float:
-        fsq = 0.0
+    def _fill_packed_buf(ap_buf: np.ndarray, sign: float) -> None:
         for j in range(nc):
             r0, r1 = j * d, (j + 1) * d
-            if use_f32:
-                row64 = blocks_mid[j : j + nc].transpose(1, 0, 2).reshape(d, n).copy()
-                if Q0 is not None and W is not None and T is not None:
-                    row64 -= W[r0:r1] @ Q0.T
-                    row64 -= Q0[r0:r1] @ W.T
-                    row64 += T[r0:r1] @ Q0.T
-                if compute_frob:
-                    fsq += float(np.sum(row64 * row64))
-                if sign < 0:
-                    np.negative(row64, out=row64)
-                np.copyto(B[r0:r1, :], row64, casting="unsafe")
-            else:
-                row_view = B[r0:r1, :]
-                row_view[:] = blocks_mid[j : j + nc].transpose(1, 0, 2).reshape(d, n)
-                if Q0 is not None and W is not None and T is not None:
-                    row_view -= W[r0:r1] @ Q0.T
-                    row_view -= Q0[r0:r1] @ W.T
-                    row_view += T[r0:r1] @ Q0.T
-                if sign < 0:
-                    np.negative(row_view, out=row_view)
-        B.flat[:: n + 1] += np.float32(mu) if use_f32 else mu
-        return fsq
+            row_lower = blocks_mid[j : 2 * j + 1].transpose(1, 0, 2).reshape(d, r1).copy()
+            if Q0 is not None and W is not None and T is not None:
+                row_lower -= W[r0:r1] @ Q0[:r1].T
+                row_lower -= Q0[r0:r1] @ W[:r1].T
+                row_lower += T[r0:r1] @ Q0[:r1].T
+            if sign < 0:
+                np.negative(row_lower, out=row_lower)
+            for al in range(d):
+                r = r0 + al
+                off = (r * (r + 1)) // 2
+                ap_buf[off : off + r + 1] = row_lower[al, : r + 1]
+                ap_buf[off + r] += mu
 
-    buf_dtype = np.float32 if use_f32 else float
-    tiny = float(np.finfo(buf_dtype).tiny)
-    min_piv = 16.0 * math.sqrt(tiny)
-    B = np.empty((n, n), dtype=buf_dtype)
-    conv_err = 0.0
-    first = True
-    if use_f32:
-        frob_sq_64 = _fill_buf(B, -1.0, compute_frob=True)
-        conv_err = 2.0 * u * math.sqrt(frob_sq_64)
-
-    ones_vec = np.ones(n, dtype=buf_dtype)
+    ap = np.empty((n * (n + 1)) // 2, dtype=np.float64)
     with _single_thread_ieee_blas():
         while True:
-            err_diag = (4.0 if use_f32 else 2.0) * u * (diag_max + mu)
+            err_diag = 2.0 * u * (diag_max + mu)
             max_err = 0.0
             ok = True
             for sign in (-1.0, 1.0):
-                if not (use_f32 and first and sign < 0):
-                    _fill_buf(B, sign, compute_frob=False)
-                first = False
-                try:
-                    L = scipy.linalg.cholesky(B, lower=True, overwrite_a=True, check_finite=False)
-                except scipy.linalg.LinAlgError:
+                _fill_packed_buf(ap, sign)
+                ok_c, l_max, max_rsum = _certify_packed_cholesky_c99(n, ap, min_piv)
+                if not ok_c:
                     ok = False
                     break
-                if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
-                    ok = False
-                    break
-                if float(np.min(np.diagonal(L))) < min_piv:
-                    ok = False
-                    break
-                np.abs(L, out=L)
-                l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
-                row_sums = L @ (L.T @ ones_vec)
                 err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
-                err = gn1 * (1.0 + (8.0 if use_f32 else 4.0) * n * u) * float(np.max(row_sums)) + err_uflow
+                err = gn1 * (1.0 + 4.0 * n * u) * max_rsum + err_uflow
                 if err > max_err:
                     max_err = err
-                del row_sums
             if ok:
-                del B, ones_vec
+                del ap
                 gc.collect()
-                return math.nextafter((mu + err_diag + max_err + conv_err) * (1.0 + 16.0 * u), math.inf)
-            mu = mu * 1.01 + (1e-4 if use_f32 else 1e-6)
+                return math.nextafter((mu + err_diag + max_err) * (1.0 + 16.0 * u), math.inf)
+            mu = mu * 1.01 + 1e-6
 
 
 def _certify_deflated_AD_blocks_memlean(
@@ -3586,9 +3612,179 @@ def run_phase9_higher_prime_certificates(
     return payload
 
 
+def recertify_stage2_target_iv(
+    output_path: Path,
+    a_str: str,
+    omega_str: str,
+    m_w: int,
+    k_channels: int,
+    eps_str: str,
+    n_cells_d: int,
+    poly_deg_d: int = 3,
+    dps: int = 170,
+    delta_0_str: str = "1e-240",
+    sig_collapse_str: str = "1e-64",
+    jet_order: int = 72,
+) -> Dict[str, object]:
+    """Recompute Stage-1 subspace moments + full Stage-2 pure-binary64 C99 packed Cholesky + Stage-3 Arrow-Schur."""
+    t0 = time.perf_counter()
+    data = json.loads(output_path.read_text(encoding="utf-8"))
+    prev = next(
+        c
+        for c in data["certificates"]
+        if str(c["a_str"]) == str(a_str) and str(c["omega_str"]) == str(omega_str)
+    )
+    with _work_iv_dps(dps):
+        Q_iv, A_hat_iv, eta_U, _mu_iv, in_subspace_err = _enclose_moments_and_A_highprec_iv(
+            a_str=a_str,
+            omega_str=omega_str,
+            m_w=m_w,
+            k_channels=k_channels,
+            c_i_coeffs=None,
+            dps=dps,
+            delta_0_str=delta_0_str,
+            sig_collapse_str=sig_collapse_str,
+            jet_order=jet_order,
+        )
+        del _mu_iv
+        gc.collect()
+
+        b_vec_dps = [mp.iv.mpf([0, mp.mpf(mp.iv.mpf(s).b)]) for s in prev["b_channel_uppers_str"]]
+        a_sub_abs = max(_mpiv_abs_ub(A_hat_iv[p][p]) for p in range(k_channels))
+
+        d_compl_iv, wt_sc_iv, d_sm_iv, alpha_D_iv, norm_AD_iv, sigma_U_iv, tau_U_iv, delta_QR_iv, _ = (
+            _assemble_fast_galerkin_and_weighted_schur_iv(
+                a_str=a_str,
+                omega_str=omega_str,
+                eps_str=eps_str,
+                nc=n_cells_d,
+                poly_deg=poly_deg_d,
+                Q_iv=Q_iv,
+                eta_U=eta_U,
+            )
+        )
+        del Q_iv
+        gc.collect()
+
+        d_compl_dps = mp.iv.mpf([0, mp.mpf(d_compl_iv.b)])
+        mu_iv, b_ex_iv, A_ex_iv, _ok_raw = _certify_arrow_schur_highprec_iv(
+            A_hat_iv=A_hat_iv,
+            b_hat_vec_iv=b_vec_dps,
+            eta_U=eta_U,
+            d_compl_iv=d_compl_dps,
+            min_gap_exp=55,
+            n_bisect=180,
+        )
+
+        sig_out = 105
+        A_lo_str: List[Tuple[str, ...]] = []
+        A_hi_str: List[Tuple[str, ...]] = []
+        A_off_hi_str: List[Tuple[str, ...]] = []
+        A_diag_lo_str: List[str] = []
+        A_diag_hi_str: List[str] = []
+        for p in range(k_channels):
+            row_lo, row_hi, row_off = [], [], []
+            for q in range(k_channels):
+                slo, shi = _format_outward_lo_hi(A_ex_iv[p][q], sig_digits=sig_out)
+                row_lo.append(slo)
+                row_hi.append(shi)
+                off_s = _format_outward_upper(mp.iv.mpf([0, _mpiv_abs_ub(A_ex_iv[p][q])]), sig_digits=sig_out)
+                row_off.append(off_s)
+                if p == q:
+                    A_diag_lo_str.append(slo)
+                    A_diag_hi_str.append(shi)
+            A_lo_str.append(tuple(row_lo))
+            A_hi_str.append(tuple(row_hi))
+            A_off_hi_str.append(tuple(row_off))
+
+        # Cross-verify deterministic Stage-1 subspace diagonal consistency with cached certificate
+        for p in range(k_channels):
+            diff_diag = abs(mp.mpf(A_diag_hi_str[p]) - mp.mpf(prev["A_ex_diag_hi_str"][p]))
+            if diff_diag > mp.mpf("1e-95"):
+                raise RuntimeError(f"Stage-1 subspace drift at channel {p}: {diff_diag}")
+
+        b_ex_str = tuple(_format_outward_upper(v, sig_digits=sig_out) for v in b_ex_iv)
+        dc_str = _format_outward_upper(d_compl_dps, sig_digits=sig_out)
+        mu_lo_hi = mp.mpf(mu_iv.b)
+        if mu_lo_hi < mp.mpf(1):
+            mu_nudge = min(mu_lo_hi + mp.mpf("1e-3") * (mp.mpf(1) - mu_lo_hi), (mu_lo_hi + mp.mpf(1)) * mp.mpf("0.5"))
+        else:
+            mu_nudge = mu_lo_hi
+        mu_str = _format_outward_upper(mp.iv.mpf(mu_nudge), sig_digits=sig_out)
+
+        re_A = [[mp.iv.mpf([mp.mpf(mp.iv.mpf(A_lo_str[p][q]).a), mp.mpf(mp.iv.mpf(A_hi_str[p][q]).b)]) for q in range(k_channels)] for p in range(k_channels)]
+        re_b = [mp.iv.mpf([0, mp.mpf(mp.iv.mpf(b_ex_str[p]).b)]) for p in range(k_channels)]
+        re_dc = mp.iv.mpf([0, mp.mpf(mp.iv.mpf(dc_str).b)])
+        re_mu = mp.iv.mpf(mp.mpf(mp.iv.mpf(mu_str).b))
+        re_gap = re_mu - re_dc
+        exported_verified = False
+        if mp.mpf(re_gap.a) > 0:
+            S_p_re = [[mp.iv.mpf(0)] * k_channels for _ in range(k_channels)]
+            S_n_re = [[mp.iv.mpf(0)] * k_channels for _ in range(k_channels)]
+            for p in range(k_channels):
+                rpp = (re_b[p] * re_b[p]) / re_gap
+                S_p_re[p][p] = re_mu - re_A[p][p] - rpp
+                S_n_re[p][p] = re_mu + re_A[p][p] - rpp
+                for q in range(p + 1, k_channels):
+                    off_v = -(mp.iv.mpf([0, mp.mpf(mp.iv.mpf(A_off_hi_str[p][q]).b)]) + (re_b[p] * re_b[q]) / re_gap)
+                    S_p_re[p][q] = off_v
+                    S_p_re[q][p] = off_v
+                    S_n_re[p][q] = off_v
+                    S_n_re[q][p] = off_v
+            exported_verified = _is_symm_spd_cholesky_iv(S_p_re) and _is_symm_spd_cholesky_iv(S_n_re) and mp.mpf(re_mu.b) < mp.mpf(1)
+
+        if not (_ok_raw and exported_verified and mp.mpf(re_mu.b) < mp.mpf(1)):
+            raise RuntimeError(f"Stage-2/3 recertification failed for ({a_str}, {omega_str})")
+
+        margin_iv = mp.iv.mpf(1) - re_mu
+        b_norm_ub = math.sqrt(sum(float(mp.mpf(v.b)) ** 2 for v in b_ex_iv))
+        stage23_elapsed = time.perf_counter() - t0
+        vmhwm = _get_process_vmhwm_mib()
+
+        updated = dict(prev)
+        updated.update(
+            {
+                "gram_error_frob_iv": float(mp.mpf(eta_U.b)),
+                "eta_U_str": mp.nstr(mp.mpf(eta_U.b), 16),
+                "in_subspace_proj_err_str": mp.nstr(in_subspace_err, 16),
+                "sigma_proj_compl_iv": float(mp.mpf(sigma_U_iv.b)),
+                "tau_proj_coupling_iv": float(mp.mpf(tau_U_iv.b)),
+                "delta_qr_coupling_iv": float(mp.mpf(delta_QR_iv.b)),
+                "a_subspace_upper_iv": float(a_sub_abs),
+                "a_subspace_margin_iv": float(mp.mpf(1) - a_sub_abs),
+                "b_coupling_upper_iv": float(b_norm_ub),
+                "d_cusp_schur_upper_iv": float(mp.mpf(wt_sc_iv.b)),
+                "d_galerkin_def_upper_iv": float(mp.mpf(alpha_D_iv.b)),
+                "d_smooth_upper_iv": float(mp.mpf(d_sm_iv.b)),
+                "d_compl_upper_iv": float(mp.mpf(d_compl_dps.b)),
+                "op_norm_upper_iv": float(mp.mpf(re_mu.b)),
+                "margin_below_one_iv": float(mp.mpf(margin_iv.a)),
+                "d_compl_upper_str": dc_str,
+                "mu_upper_str": mu_str,
+                "op_norm_upper_str": mu_str,
+                "margin_below_one_str": mp.nstr(mp.mpf(margin_iv.a), 32),
+                "b_ex_str": list(b_ex_str),
+                "A_ex_diag_lo_str": list(A_diag_lo_str),
+                "A_ex_diag_hi_str": list(A_diag_hi_str),
+                "A_ex_lo_str": [list(r) for r in A_lo_str],
+                "A_ex_hi_str": [list(r) for r in A_hi_str],
+                "A_ex_off_hi_str": [list(r) for r in A_off_hi_str],
+                "is_certified_lt_one": True,
+                "exported_strings_verified_iv": True,
+                "stage2_cholesky_backend": "c99_packed_ieee754_binary64",
+                "stage2_recertify_seconds": float(stage23_elapsed),
+                "vmhwm_mib": float(vmhwm),
+            }
+        )
+    _upsert_certificate_json(output_path, updated)
+    return updated
+
+
 def _parse_cli_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Higher-prime Zero-RH Suzuki Hankel CAP")
     parser.add_argument("--single", action="store_true", help="Run one isolated (a, omega) target and upsert JSON.")
+    parser.add_argument("--recertify-stage2", action="store_true", help="Recertify Stage 2 & 3 for all 6 targets via C99 packed binary64 Cholesky.")
+    parser.add_argument("--recertify-stage2-single", action="store_true", help="Recertify Stage 2 & 3 for one isolated target.")
     parser.add_argument("--a", type=str, default="2.66")
     parser.add_argument("--omega", type=str, default="0.35")
     parser.add_argument("--m-w", type=int, default=124)
@@ -3604,7 +3800,53 @@ def _parse_cli_args() -> argparse.Namespace:
 
 if __name__ == "__main__":
     args = _parse_cli_args()
-    if args.single:
+    if args.recertify_stage2:
+        out_p = Path(args.output)
+        script_p = Path(__file__).resolve()
+        for spec in DEFAULT_PHASE9_TARGETS:
+            cmd = [
+                sys.executable,
+                "-W",
+                "error",
+                str(script_p),
+                "--recertify-stage2-single",
+                "--a",
+                str(spec["a_str"]),
+                "--omega",
+                str(spec["omega_str"]),
+                "--m-w",
+                str(spec["m_w"]),
+                "--k-channels",
+                str(spec["k_channels"]),
+                "--eps",
+                str(spec["eps_str"]),
+                "--n-cells-d",
+                str(spec["n_cells_d"]),
+                "--dps",
+                str(spec["dps"]),
+                "--output",
+                str(out_p),
+            ]
+            subprocess.run(cmd, check=True)
+    elif args.recertify_stage2_single:
+        rec = recertify_stage2_target_iv(
+            output_path=Path(args.output),
+            a_str=args.a,
+            omega_str=args.omega,
+            m_w=args.m_w,
+            k_channels=args.k_channels,
+            eps_str=args.eps,
+            n_cells_d=args.n_cells_d,
+            poly_deg_d=args.poly_deg_d,
+            dps=args.dps,
+        )
+        print(
+            f"[stage2_c99_binary64] a={rec['a_str']} omega={rec['omega_str']} nc={rec['n_cells_d']} "
+            f"| d_compl={rec['d_compl_upper_iv']:.6f} margin={rec['margin_below_one_str']} "
+            f"VmHWM={rec['vmhwm_mib']:.1f} MiB ({rec['stage2_recertify_seconds']:.1f}s)",
+            flush=True,
+        )
+    elif args.single:
         cert = certify_higher_prime_cap_iv(
             a_str=args.a,
             omega_str=args.omega,

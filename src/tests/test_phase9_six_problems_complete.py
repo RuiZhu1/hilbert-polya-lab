@@ -250,16 +250,24 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
         with p9cap._single_thread_ieee_blas():
             pass
         chol_src = inspect.getsource(p9cap._op_norm_higham_single_buf)
+        self.assertIn("_certify_packed_cholesky_c99", chol_src)
         self.assertIn("_single_thread_ieee_blas", chol_src)
         self.assertIn("min_piv", chol_src)
         self.assertIn("err_uflow", chol_src)
+        self.assertNotIn("float32", chol_src)
+        self.assertNotIn("scipy.linalg.cholesky", chol_src)
         dense_sym = p9cap._hankel_blocks_dense_matmat(sym_blk, np.eye(17 * 4))
         self.assertGreaterEqual(
             p9cap._op_norm_higham_single_buf(sym_blk),
             float(np.linalg.norm(dense_sym, 2)),
         )
 
-        # Explicitly exercise the M_D = 8800 (> 6400) binary32 single-buffer Stage-2 guard path
+        # Negative test: non-SPD packed matrix must be deterministically rejected by C99 kernel
+        ap_bad = np.array([1.0, 0.0, -0.5], dtype=np.float64)
+        ok_bad, _, _ = p9cap._certify_packed_cholesky_c99(2, ap_bad, 1e-150)
+        self.assertFalse(ok_bad)
+
+        # Explicitly exercise the M_D = 8800 (> 6400) pure-binary64 C99 packed Stage-2 path (295.44 MiB)
         nc_8800 = 2200
         geom_blk = (0.999 ** np.arange(2 * nc_8800 - 1))[:, None, None] * np.diag(
             [0.0012, -0.0009, 0.0005, -0.0003]
@@ -267,7 +275,7 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
         exact_8800 = 0.0012 * (1.0 - 0.999 ** (2 * nc_8800)) / (1.0 - 0.999 ** 2)
         ub_8800 = p9cap._op_norm_higham_single_buf(geom_blk)
         self.assertGreaterEqual(ub_8800, exact_8800)
-        self.assertLess(ub_8800, exact_8800 + 0.01)
+        self.assertLess(ub_8800, exact_8800 + 2e-4)
         c_8800 = np.zeros((4 * nc_8800, 8), dtype=float)
         c_8800[np.arange(8), np.arange(8)] = 1.0
         alpha_8800, norm_ad_8800, _, _, _ = p9cap._certify_deflated_AD_blocks_memlean(

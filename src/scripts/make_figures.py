@@ -1584,7 +1584,7 @@ def generate_fig8_prime_free_emergence_and_conrey_li() -> dict:
     ax_c.set_title(r"(c) System IIIa: Conrey–Li (1998) Eq. (3.2) Breaks at $n=34$")
     ax_c.legend(loc="upper left", fontsize=7.8, framealpha=0.94)
 
-    # (d) System IIIb: Conrey-Li Eq. (3.4) vs Alpoge multi-channel seesaw
+    # (d) System IIIb: Conrey-Li Eq. (3.4) shifted-ratio counterexample
     prof34 = cl["eq34_scan_profile"]
     t_vals = [r["t"] for r in prof34]
     r_vals = [r["re_ratio"] for r in prof34]
@@ -1592,14 +1592,14 @@ def generate_fig8_prime_free_emergence_and_conrey_li() -> dict:
     ax_d.plot(t_vals, r_vals, color="#0f766e", linewidth=1.9, label=r"$\mathrm{Re}\{\xi_{\mathrm{CL}}(1+it)/\xi_{\mathrm{CL}}(2+it)\}$")
     ax_d.scatter([282], [cl["eq34_at_w_minus_282"]], color="#dc2626", marker="*", s=160, edgecolors="black", zorder=6, label=rf"$w=-282$ ($t=282$): ${cl['eq34_at_w_minus_282']:.6f} < 0$")
     ax_d.annotate(
-        "Rank-1 single-cavity $H(E)$ fails,\n"
-        "whereas Alpöge (grh-compact, Ed. 40 audit)\n"
-        r"uses $m\asymp\sqrt{x},\,r\asymp x^5$ seesaw:" + "\n"
-        r"794 modules, sorry=0, Branges=0",
+        "Rank-1 single-cavity $H(E)$ fails at $w=-282$,\n"
+        "requiring multi-channel seesaw deflation\n"
+        r"($K_{\min}(a)\to +\infty$ in Sec. IV; cf. $r\asymp x^5$" + "\n"
+        "in Ref. [8], pending external refereeing)",
         xy=(282, cl["eq34_at_w_minus_282"]),
-        xytext=(100, 0.34),
+        xytext=(92, 0.34),
         arrowprops={"arrowstyle": "->", "color": "#1e293b", "lw": 1.1},
-        fontsize=8.0,
+        fontsize=7.8,
         color="#0f172a",
         bbox={"boxstyle": "round,pad=0.3", "facecolor": "#f8fafc", "edgecolor": "#94a3b8"},
     )
@@ -1607,7 +1607,7 @@ def generate_fig8_prime_free_emergence_and_conrey_li() -> dict:
     ax_d.set_ylim(-0.04, 0.58)
     ax_d.set_xlabel(r"Horizontal frequency $t = -w$ ($\mathrm{Im}(w)=0$)")
     ax_d.set_ylabel(r"Conrey–Li Eq. (3.4) $\mathrm{Re}\{W(w)/W(w+i)\}$")
-    ax_d.set_title(r"(d) System IIIb: Conrey–Li Eq. (3.4) vs Alpöge Multi-Channel Seesaw")
+    ax_d.set_title(r"(d) System IIIb: Conrey–Li Eq. (3.4) Shifted-Ratio Counterexample")
     ax_d.legend(loc="upper right", fontsize=7.6, framealpha=0.94)
 
     fig.tight_layout()
@@ -2075,8 +2075,8 @@ def generate_fig10_route2_multichannel_seesaw() -> dict:
     m_x = np.array([r["alpoge_modulus_x_half_minus_8eps"] for r in asy_b], dtype=float)
     k_log = np.array([r["route2_approx_k_asymptotic_log"] for r in asy_b], dtype=float)
 
-    ax_c.loglog(x_asy, r_x5, "--", color="#dc2626", linewidth=1.8, label=r"Alpöge grh-lean covolume $r(x) = x^5$")
-    ax_c.loglog(x_asy, m_x, "-.", color="#d97706", linewidth=1.7, label=r"grh-lean modulus $m(x) = x^{1/2 - 8\varepsilon}$ ($\varepsilon=1/32$)")
+    ax_c.loglog(x_asy, r_x5, "--", color="#dc2626", linewidth=1.8, label=r"High-rank theta-lift covolume $r(x) = x^5$ (Ref. [8])")
+    ax_c.loglog(x_asy, m_x, "-.", color="#d97706", linewidth=1.7, label=r"Polynomial chain-length budget $m(x) = x^{1/2 - 8\varepsilon}$ ($\varepsilon=1/32$)")
     ax_c.loglog(x_asy, k_log, ":", color="#2563eb", linewidth=1.6, label=r"1D seesaw logarithmic envelope $K_{\min} \sim \ln x$")
     ax_c.loglog(
         [r["x_prime_cutoff"] for r in fin_b],
@@ -2102,7 +2102,7 @@ def generate_fig10_route2_multichannel_seesaw() -> dict:
     ax_c.set_ylim(0.45, 5.0e15)
     ax_c.set_xlabel(r"Arithmetic cutoff $x = a^2 = e^{2L}$")
     ax_c.set_ylabel(r"Auxiliary rank / multiplicity")
-    ax_c.set_title(r"(c) Seesaw Multiplicity Scaling vs. grh-lean ($r \asymp x^5$)")
+    ax_c.set_title(r"(c) 1D Logarithmic vs. Polynomial Multi-Channel Rank Scaling")
     ax_c.legend(loc="upper left", fontsize=7.1, framealpha=0.95)
     ax_c.grid(True, which="both", alpha=0.25)
 
@@ -3580,7 +3580,7 @@ def generate_thematic_paper_composite_figures(
 
     # Theme Main Fig 10: Conditional asymptotics, uncoupled blowup & coupled double-limit closure
     fig10, axes10 = plt.subplots(2, 2, figsize=(14.6, 10.4))
-    fig10.subplots_adjust(hspace=0.35, wspace=0.38, top=0.94, bottom=0.07, left=0.07, right=0.96)
+    fig10.subplots_adjust(hspace=0.35, wspace=0.36, top=0.94, bottom=0.07, left=0.07, right=0.90)
     _draw_sum_rule_panel(axes10[0, 0], sum_res, title=r"(a) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
     _draw_sato_hyperfunction_panel(axes10[0, 1], sato_res, title=r"(b) Conditional $\omega \to 0^+$ Sato Hyperfunction Limit")
     _draw_uncoupled_plancherel_blowup_panel(axes10[1, 0], pl_res, title=r"(c) Uncoupled Plancherel $\omega^{-1}$ Blowup & Lorentzian Bound")
@@ -3683,6 +3683,11 @@ def main() -> None:
         help="Regenerate only Thematic Fig. 10 (conditional asymptotics & grh-lean audit) and sync to paper/figures/main/.",
     )
     parser.add_argument(
+        "--only-fig8",
+        action="store_true",
+        help="Regenerate only supplementary Fig. S4 (fig8_prime_free_emergence_and_conrey_li) and sync paper/figures/supplement/.",
+    )
+    parser.add_argument(
         "--only-review-sync",
         action="store_true",
         help="Regenerate only Main Figs. 3, 7, 8 (and legacy Fig. 12) and sync paper/figures/main/.",
@@ -3693,6 +3698,18 @@ def main() -> None:
     PAPER_MAIN_FIG_DIR.mkdir(parents=True, exist_ok=True)
     PAPER_SUPP_FIG_DIR.mkdir(parents=True, exist_ok=True)
     setup_plot_style()
+
+    if args.only_fig8:
+        fig8_summary = generate_fig8_prime_free_emergence_and_conrey_li()
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
+        summary["fig8_prime_free_emergence_and_conrey_li"] = fig8_summary
+        SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        shutil.copy2(
+            FIG_DIR / "fig8_prime_free_emergence_and_conrey_li.pdf",
+            PAPER_SUPP_FIG_DIR / "figS4_prime_free_emergence_and_conrey_li.pdf",
+        )
+        print(f"\nFigure 8 (Supp Fig. S4) and {SUMMARY_JSON} updated successfully!")
+        return
 
     if args.only_fig4:
         fig4_summary = generate_fig4_suzuki_canonical_system()
@@ -3763,7 +3780,7 @@ def main() -> None:
         bridge_res = run_grh_lean_bridge_audit(LAB_ROOT, require_all_firewalls=True)
 
         fig10, axes10 = plt.subplots(2, 2, figsize=(14.6, 10.4))
-        fig10.subplots_adjust(hspace=0.35, wspace=0.38, top=0.94, bottom=0.07, left=0.07, right=0.96)
+        fig10.subplots_adjust(hspace=0.35, wspace=0.36, top=0.94, bottom=0.07, left=0.07, right=0.90)
         _draw_sum_rule_panel(axes10[0, 0], sum_res, title=r"(a) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
         _draw_sato_hyperfunction_panel(axes10[0, 1], sato_res, title=r"(b) Conditional $\omega \to 0^+$ Sato Hyperfunction Limit")
         _draw_uncoupled_plancherel_blowup_panel(axes10[1, 0], pl_res, title=r"(c) Uncoupled Plancherel $\omega^{-1}$ Blowup & Lorentzian Bound")
