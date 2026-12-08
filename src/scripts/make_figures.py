@@ -512,7 +512,7 @@ def generate_fig4_suzuki_canonical_system() -> dict:
     # (a) Arithmetic kernel h_omega(x)
     cols_a = ["#dc2626", "#d97706", "#2563eb", "#059669"]
     labels_a = [
-        r"$\omega=0.35 < \frac{1}{2}$ (unconditional via RH!)",
+        r"$\omega=0.35 < \frac{1}{2}$ (critical strip, $L^1$ cusp)",
         r"$\omega=0.75$ ($L^2$ singular)",
         r"$\omega=1.50$ ($C^{0,1/2}$ cusp)",
         r"$\omega=2.20$ ($C^1$ smooth)",
@@ -3479,6 +3479,11 @@ def _sync_paper_figure_dirs() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate Hilbert-Polya publication figures.")
     parser.add_argument(
+        "--only-fig4",
+        action="store_true",
+        help="Generate only Figure 4 (Main Fig. 2: Suzuki canonical Hamiltonian) and sync paper/figures/main/.",
+    )
+    parser.add_argument(
         "--only-fig10",
         action="store_true",
         help="Generate only Figure 10 (multichannel seesaw) and merge into benchmark_summary.json.",
@@ -3524,6 +3529,15 @@ def main() -> None:
     PAPER_MAIN_FIG_DIR.mkdir(parents=True, exist_ok=True)
     PAPER_SUPP_FIG_DIR.mkdir(parents=True, exist_ok=True)
     setup_plot_style()
+
+    if args.only_fig4:
+        fig4_summary = generate_fig4_suzuki_canonical_system()
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
+        summary["fig4_suzuki_canonical"] = fig4_summary
+        SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        _sync_paper_figure_dirs()
+        print(f"\nFigure 4, paper main fig2 PDF, and {SUMMARY_JSON} updated successfully!")
+        return
 
     if args.only_fig10:
         fig10_summary = generate_fig10_route2_multichannel_seesaw()

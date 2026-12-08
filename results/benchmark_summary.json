@@ -159,7 +159,7 @@
     "backward_ode_omega": 2.0,
     "max_abs_err_A": 3.442098928030379e-05,
     "max_abs_err_B": 8.63951298071819e-06,
-    "critical_strip_omega035_max_norm": 0.9999999992882664
+    "critical_strip_omega035_max_norm": 0.9999999992735773
   },
   "fig5_omega_zero_prime_comb": {
     "n6_err_at_1e4": 0.00015230000251208065,
