@@ -165,6 +165,33 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
             ).strip()
             self.assertEqual(st, "", f"Submodule {sub} modified: {st}")
 
+        replay_path = RESULTS_DIR / "f1_upstream_grh_full_replay.json"
+        self.assertTrue(replay_path.exists(), f"Missing {replay_path}")
+        replay = json.loads(replay_path.read_text(encoding="utf-8"))
+        self.assertEqual(replay["schema_version"], "f1_upstream_grh_full_replay_v1")
+        self.assertIs(replay["passed"], True)
+        self.assertEqual(replay["upstream_grh_lean"]["total_modules_compiled"], 794)
+        self.assertEqual(replay["upstream_grh_lean"]["lake_jobs_completed"], 9841)
+        ax_ver = replay["axiom_verifications"]
+        self.assertIs(ax_ver["local_hilbert_polya_297_checks_passed"], True)
+        self.assertEqual(ax_ver["local_hilbert_polya_checks_count"], 297)
+        allowed_axioms = {"propext", "Classical.choice", "Quot.sound"}
+        self.assertEqual(len(ax_ver["upstream_new_main_axioms"]), 3)
+        self.assertEqual(len(ax_ver["upstream_main_5_theorems_axioms"]), 5)
+        self.assertEqual(len(ax_ver["cross_package_discharge_axioms"]), 2)
+        for group_key in (
+            "upstream_new_main_axioms",
+            "upstream_main_5_theorems_axioms",
+            "cross_package_discharge_axioms",
+        ):
+            for entry in ax_ver[group_key]:
+                self.assertLessEqual(set(entry["axioms"]), allowed_axioms, msg=str(entry))
+        cross_decls = {e["declaration"] for e in ax_ver["cross_package_discharge_axioms"]}
+        self.assertEqual(
+            cross_decls,
+            {"full_riemannHypothesis_from_upstream", "full_hilbert_polya_suite_from_upstream"},
+        )
+
     def test_02_problem2_in_kernel_interval_cap_and_firewalls(self) -> None:
         exp_path = CORE_DIR / "in_kernel_cap_exporter.py"
         self.assertEqual(
