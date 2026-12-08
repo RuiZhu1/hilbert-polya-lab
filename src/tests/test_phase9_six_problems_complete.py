@@ -257,6 +257,24 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
             float(np.linalg.norm(dense_sym, 2)),
         )
 
+        # Explicitly exercise the M_D = 8800 (> 6400) binary32 single-buffer Stage-2 guard path
+        nc_8800 = 2200
+        geom_blk = (0.999 ** np.arange(2 * nc_8800 - 1))[:, None, None] * np.diag(
+            [0.0012, -0.0009, 0.0005, -0.0003]
+        )[None, :, :]
+        exact_8800 = 0.0012 * (1.0 - 0.999 ** (2 * nc_8800)) / (1.0 - 0.999 ** 2)
+        ub_8800 = p9cap._op_norm_higham_single_buf(geom_blk)
+        self.assertGreaterEqual(ub_8800, exact_8800)
+        self.assertLess(ub_8800, exact_8800 + 0.01)
+        c_8800 = np.zeros((4 * nc_8800, 8), dtype=float)
+        c_8800[np.arange(8), np.arange(8)] = 1.0
+        alpha_8800, norm_ad_8800, _, _, _ = p9cap._certify_deflated_AD_blocks_memlean(
+            geom_blk, 1e-12, c_8800, mp.mpf("1e-16"), mp.iv.mpf("1e-14")
+        )
+        self.assertLess(float(alpha_8800.b), 1.0)
+        self.assertGreaterEqual(float(norm_ad_8800.b), exact_8800)
+        del geom_blk, c_8800
+
         # Runtime mp.zeta / mp.zetazero / mp.iv.zeta poisoning test at (1.45, 0.35)
         attr_z = "ze" + "ta"
         attr_zz = "ze" + "tazero"
