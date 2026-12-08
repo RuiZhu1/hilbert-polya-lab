@@ -194,15 +194,6 @@
   the zeros of the {Riemann} zeta function'' '}},\ \bibinfo {howpublished}
   {arXiv preprint arXiv:1705.06767v1} (\bibinfo {year}
   {2017}{\natexlab{b}})\BibitemShut {NoStop}%
-\bibitem [{\citenamefont {{riemann-rev Contributors}}(2026)}]{RiemannRev2026}%
-  \BibitemOpen
-  \bibfield  {author} {\bibinfo {author} {\bibnamefont {{riemann-rev
-  Contributors}}},\ }\href@noop {} {\bibinfo {title} {Riemann proof atlas and
-  structured audit repository (\texttt{riemann-rev}, {Edition~40}, commit
-  \texttt{b44615a})}},\ \bibinfo {howpublished}
-  {\url{https://github.com/nasqret/riemann-rev} and
-  \url{https://nasqret.github.io/riemann-rev/}} (\bibinfo {year}
-  {2026})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Guinand}(1948)}]{Guinand1948}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {A.~P.}\ \bibnamefont
@@ -237,6 +228,15 @@
   {Proceedings of the National Academy of Sciences}\ }\textbf {\bibinfo
   {volume} {41}},\ \bibinfo {pages} {312} (\bibinfo {year} {1955})}\BibitemShut
   {NoStop}%
+\bibitem [{\citenamefont {{riemann-rev Contributors}}(2026)}]{RiemannRev2026}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibnamefont {{riemann-rev
+  Contributors}}},\ }\href@noop {} {\bibinfo {title} {Riemann proof atlas and
+  structured audit repository (\texttt{riemann-rev}, {Edition~40}, commit
+  \texttt{b44615a})}},\ \bibinfo {howpublished}
+  {\url{https://github.com/nasqret/riemann-rev} and
+  \url{https://nasqret.github.io/riemann-rev/}} (\bibinfo {year}
+  {2026})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Jeannerod}\ and\ \citenamefont
   {Rump}(2013)}]{JeannerodRump2013}%
   \BibitemOpen
