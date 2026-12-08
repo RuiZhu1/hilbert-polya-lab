@@ -829,15 +829,15 @@
       "a": 1.45,
       "omega": 0.35,
       "k_channels": 3,
-      "a_subspace_upper_iv": 0.9998085009470509,
-      "b_coupling_upper_iv": 0.0015037073470651734,
-      "b_crit_upper_iv": 0.005182402949556814,
+      "a_subspace_upper_iv": 0.9998085011729098,
+      "b_coupling_upper_iv": 0.001503715113660797,
+      "b_crit_upper_iv": 0.005182399893426243,
       "d_cusp_schur_upper_iv": 0.25047953279914886,
       "d_galerkin_def_upper_iv": 0.5693534450197163,
       "d_smooth_upper_iv": 0.6092727744944936,
       "d_compl_upper_iv": 0.8597523072936424,
-      "op_norm_upper_iv": 0.9998246435762497,
-      "margin_below_one_iv": 0.00017535642375039452,
+      "op_norm_upper_iv": 0.999824643968816,
+      "margin_below_one_iv": 0.00017535603118407138,
       "is_certified_lt_one": true,
       "sigma_proj_compl_iv": 0.0008226266188243825,
       "gram_error_frob_iv": 6.702185398258535e-38
@@ -846,15 +846,15 @@
       "a": 1.45,
       "omega": 0.25,
       "k_channels": 3,
-      "a_subspace_upper_iv": 0.9999262122030417,
-      "b_coupling_upper_iv": 0.0018090761128067795,
-      "b_crit_upper_iv": 0.0020256778687973587,
+      "a_subspace_upper_iv": 0.9999262124372759,
+      "b_coupling_upper_iv": 0.0018090905895033773,
+      "b_crit_upper_iv": 0.0020256746536087343,
       "d_cusp_schur_upper_iv": 0.3185491602475334,
       "d_galerkin_def_upper_iv": 0.5631588907096496,
       "d_smooth_upper_iv": 0.6258404136755441,
       "d_compl_upper_iv": 0.9443895739230774,
-      "op_norm_upper_iv": 0.9999850794864446,
-      "margin_below_one_iv": 1.492051355549067e-05,
+      "op_norm_upper_iv": 0.9999850806615808,
+      "margin_below_one_iv": 1.4919338419292229e-05,
       "is_certified_lt_one": true,
       "sigma_proj_compl_iv": 0.0006889229643838505,
       "gram_error_frob_iv": 7.254724808550757e-38
@@ -1208,23 +1208,23 @@
       {
         "a": 1.45,
         "L": 0.371563556432483,
-        "K1_op_norm": 2.2521628126495243,
-        "K_pp_max_eig": -0.0002806382343763335,
-        "K_mm_min_eig": 0.01738810852174241
+        "K1_op_norm": 2.2521628126495252,
+        "K_pp_max_eig": -0.000280638234376415,
+        "K_mm_min_eig": 0.017388108521742524
       },
       {
         "a": 1.65,
         "L": 0.5007752879124892,
-        "K1_op_norm": 2.091680047106844,
-        "K_pp_max_eig": -4.571833727855674e-07,
-        "K_mm_min_eig": 9.392119441093597e-05
+        "K1_op_norm": 2.0916800471068413,
+        "K_pp_max_eig": -4.57183372681484e-07,
+        "K_mm_min_eig": 9.392119441098964e-05
       },
       {
         "a": 1.9,
         "L": 0.6418538861723947,
-        "K1_op_norm": 1.9748347872439245,
-        "K_pp_max_eig": -5.478289020059124e-11,
-        "K_mm_min_eig": 1.7707769605663634e-08
+        "K1_op_norm": 1.9748347872439243,
+        "K_pp_max_eig": -5.478296125776167e-11,
+        "K_mm_min_eig": 1.7707769511771726e-08
       }
     ],
     "coupled_trajectory_grid": [
@@ -1342,7 +1342,7 @@
         "op_norm": 0.9999662761818766,
         "spectral_gap_1_minus_norm": 3.372381812338787e-05,
         "log10_spectral_gap": -4.472063261566659,
-        "margin_over_2wK1": 0.00012478308234042953,
+        "margin_over_2wK1": 0.00012478308234042948,
         "contractive": true
       },
       {
@@ -1351,7 +1351,7 @@
         "op_norm": 0.9999320798979047,
         "spectral_gap_1_minus_norm": 6.792010209533128e-05,
         "log10_spectral_gap": -4.1680016699459985,
-        "margin_over_2wK1": 0.0001256571788716651,
+        "margin_over_2wK1": 0.00012565717887166506,
         "contractive": true
       },
       {
@@ -1360,7 +1360,7 @@
         "op_norm": 0.9998849362145925,
         "spectral_gap_1_minus_norm": 0.00011506378540748763,
         "log10_spectral_gap": -3.939061342508145,
-        "margin_over_2wK1": 0.0001277258739479435,
+        "margin_over_2wK1": 0.00012772587394794347,
         "contractive": true
       },
       {
@@ -1369,7 +1369,7 @@
         "op_norm": 0.9997881716814353,
         "spectral_gap_1_minus_norm": 0.00021182831856469964,
         "log10_spectral_gap": -3.6740159810827815,
-        "margin_over_2wK1": 0.00013436501214042037,
+        "margin_over_2wK1": 0.00013436501214042032,
         "contractive": true
       },
       {
@@ -1378,7 +1378,7 @@
         "op_norm": 0.9999999453704879,
         "spectral_gap_1_minus_norm": 5.4629512136195046e-08,
         "log10_spectral_gap": -7.2625726778947985,
-        "margin_over_2wK1": 2.176460664230058e-07,
+        "margin_over_2wK1": 2.176460664230061e-07,
         "contractive": true
       },
       {
@@ -1387,7 +1387,7 @@
         "op_norm": 0.9999998895255627,
         "spectral_gap_1_minus_norm": 1.104744372648625e-07,
         "log10_spectral_gap": -6.9567382019710315,
-        "margin_over_2wK1": 2.2006719235427483e-07,
+        "margin_over_2wK1": 2.2006719235427512e-07,
         "contractive": true
       },
       {
@@ -1396,7 +1396,7 @@
         "op_norm": 0.9999998110580433,
         "spectral_gap_1_minus_norm": 1.8894195674690195e-07,
         "log10_spectral_gap": -6.723671591255765,
-        "margin_over_2wK1": 2.2582559532496545e-07,
+        "margin_over_2wK1": 2.2582559532496577e-07,
         "contractive": true
       },
       {
@@ -1405,7 +1405,7 @@
         "op_norm": 0.9999996417506981,
         "spectral_gap_1_minus_norm": 3.5824930189054527e-07,
         "log10_spectral_gap": -6.445814647226164,
-        "margin_over_2wK1": 2.4467638714361704e-07,
+        "margin_over_2wK1": 2.4467638714361736e-07,
         "contractive": true
       },
       {
@@ -1414,7 +1414,7 @@
         "op_norm": 0.999999999994968,
         "spectral_gap_1_minus_norm": 5.0319748368110595e-12,
         "log10_spectral_gap": -11.298261539315854,
-        "margin_over_2wK1": 2.1233737581974616e-11,
+        "margin_over_2wK1": 2.123373758197462e-11,
         "contractive": true
       },
       {
@@ -1432,7 +1432,7 @@
         "op_norm": 0.9999999999825653,
         "spectral_gap_1_minus_norm": 1.7434720334108533e-11,
         "log10_spectral_gap": -10.758585014638884,
-        "margin_over_2wK1": 2.2071112539039778e-11,
+        "margin_over_2wK1": 2.207111253903978e-11,
         "contractive": true
       },
       {
@@ -1592,7 +1592,7 @@
       "max_resolved_norm": 0.9999999999999031,
       "min_resolved_gap": 9.692247004977617e-14,
       "max_asymptotic_saturation_err": 1.6231460620019789e-13,
-      "vmhwm_mib": 134.16796875,
+      "vmhwm_mib": 832.12890625,
       "trajectories": {
         "0.25": {
           "omega": 0.25,
@@ -2227,10 +2227,10 @@
       {
         "regime": "Regime I: Zero-RH Finite-a CAP",
         "rh_assumption": "None (Runtime zeta-poisoned, Lean firewall isolated)",
-        "scope": "0 < omega < 1/2, a <= 1.45 (crosses first prime p=2)",
-        "mechanism": "K=3 C^1 cubic Hermite seesaw + mpmath.iv",
-        "certified_horizon": "a = 1.45 > sqrt(2) (margin >= 1.49e-5)",
-        "lean_module": "ReversePositivity.lean + SeesawReduction.lean"
+        "scope": "0 < omega < 1/2, a <= 1.75 (crosses primes p=2, 3)",
+        "mechanism": "K=6 C^1 cubic Hermite Arrow-Schur seesaw + exact-conv A_K + mpmath.iv",
+        "certified_horizon": "a = 1.75 > sqrt(3) (extended from a = 1.45 > sqrt(2))",
+        "lean_module": "ReversePositivity.lean + SeesawReduction.lean + ParityCombExpansion.lean"
       },
       {
         "regime": "Regime II: Zero-RH Fixed-K Ceiling",
@@ -2241,12 +2241,12 @@
         "lean_module": "SeesawReduction.lean"
       },
       {
-        "regime": "Regime III: Post-GRH Infinite-Horizon Closure",
+        "regime": "Regime III: Post-GRH Infinite-Horizon & Hyperfunction Closure",
         "rh_assumption": "Statements.RiemannZetaZerosOnLine (via grh-lean New.zeta_zeros_on_line)",
-        "scope": "ALL omega > 0, ALL a in (0, +inf)",
-        "mechanism": "Closed-UHP innerness |Theta_omega| < 1 + Paley-Wiener tail leakage",
-        "certified_horizon": "||H_{omega,a}|| < 1 and I +/- H_{omega,a} invertible for ALL a > 0",
-        "lean_module": "GlobalInfiniteHorizon.lean"
+        "scope": "ALL omega > 0, ALL a in (0, +inf), and omega -> 0+ hyperfunction limit",
+        "mechanism": "Closed-UHP |Theta_omega| < 1, L^2(a,inf) B_a'(0)->0 sum rule, Sato hyperfunctions",
+        "certified_horizon": "||H_{omega,a}|| < 1, lim B_a'(0)=0, (A_norm, m^2 B_norm) -> Sato limit",
+        "lean_module": "GlobalInfiniteHorizon.lean + PostGRHSumRuleAndHyperfunction.lean"
       }
     ]
   },
@@ -2893,7 +2893,7 @@
     "problem3_grh_bridge": {
       "passed": true,
       "bridge_theorem_count": 16,
-      "firewall_modules_count": 7,
+      "firewall_modules_count": 11,
       "upstream_total_modules": 794
     },
     "problem4_schatten_konig": {
@@ -2960,5 +2960,10 @@
       "fejer_weil_max_smooth_spectral_diff": 5.731064087926077e-13,
       "fejer_weil_max_direct_identity_diff": 6.8382536833068835e-56
     }
+  },
+  "thematic_paper_figures": {
+    "theme_fig4": "fig4_suzuki_singular_regimes_and_omega_zero.pdf",
+    "theme_fig7": "fig7_higher_prime_cap_and_in_kernel_decide.pdf",
+    "theme_fig10": "fig10_conditional_asymptotics_and_grh_audit.pdf"
   }
 }

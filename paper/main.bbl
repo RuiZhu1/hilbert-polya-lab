@@ -6,7 +6,7 @@
 %Control: page (0) single
 %Control: year (1) truncated
 %Control: production of eprint (0) enabled
-\begin{thebibliography}{23}%
+\begin{thebibliography}{25}%
 \makeatletter
 \providecommand \@ifxundefined [1]{%
  \@ifx{#1\undefined}
@@ -109,6 +109,24 @@
   \texttt{72fead1})}},\ \bibinfo {howpublished} {Announcement note and formal
   repository \url{https://github.com/lsernau/grh-lean}} (\bibinfo {year}
   {2026})\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {{riemann-rev Contributors}}(2026)}]{RiemannRev2026}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibnamefont {{riemann-rev
+  Contributors}}},\ }\href@noop {} {\bibinfo {title} {Riemann proof atlas and
+  structured audit repository (\texttt{riemann-rev}, {Edition~40}, commit
+  \texttt{b44615a})}},\ \bibinfo {howpublished}
+  {\url{https://github.com/nasqret/riemann-rev} and
+  \url{https://nasqret.github.io/riemann-rev/}} (\bibinfo {year}
+  {2026})\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {Zhu}(2026)}]{HilbertPolyaLabRepo2026}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {R.}~\bibnamefont
+  {Zhu}},\ }\href@noop {} {\bibinfo {title} {\texttt{hilbert-polya-lab}: Paired
+  arbitrary-precision spectral/interval algorithms and zero-\texttt{sorry}
+  {Lean~4} formal verification for {Suzuki}--de~{Branges} canonical systems}},\
+  \bibinfo {howpublished} {Open-source software, interval certificates, and
+  formal proofs, \url{https://github.com/RuiZhu1/hilbert-polya-lab}} (\bibinfo
+  {year} {2026})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {de~Moura}\ and\ \citenamefont
   {Ullrich}(2021)}]{Lean4Moura2021}%
   \BibitemOpen
@@ -137,6 +155,12 @@
   {journal} {Atti della Accademia Nazionale dei Lincei, Rendiconti Lincei,
   Matematica e Applicazioni}\ }\textbf {\bibinfo {volume} {14}},\ \bibinfo
   {pages} {5} (\bibinfo {year} {2003})}\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {Vasyunin}(1996)}]{Vasyunin1995}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {V.~I.}\ \bibnamefont
+  {Vasyunin}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal} {St.
+  Petersburg Mathematical Journal}\ }\textbf {\bibinfo {volume} {7}},\ \bibinfo
+  {pages} {405} (\bibinfo {year} {1996})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Rump}(2010)}]{Rump2010}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {S.~M.}\ \bibnamefont
@@ -188,12 +212,6 @@
   the zeros of the {Riemann} zeta function'' '}},\ \bibinfo {howpublished}
   {arXiv preprint arXiv:1705.06767v1} (\bibinfo {year}
   {2017}{\natexlab{b}})\BibitemShut {NoStop}%
-\bibitem [{\citenamefont {Vasyunin}(1996)}]{Vasyunin1995}%
-  \BibitemOpen
-  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {V.~I.}\ \bibnamefont
-  {Vasyunin}},\ }\href@noop {} {\bibfield  {journal} {\bibinfo  {journal} {St.
-  Petersburg Mathematical Journal}\ }\textbf {\bibinfo {volume} {7}},\ \bibinfo
-  {pages} {405} (\bibinfo {year} {1996})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Guinand}(1948)}]{Guinand1948}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {A.~P.}\ \bibnamefont

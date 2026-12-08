@@ -1239,7 +1239,7 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
     ax_a.set_ylim(0.58, 1.46)
     ax_a.set_xlabel(r"Interval endpoint $a$ ($s_{\max} = 2\ln a$)")
     ax_a.set_ylabel(r"Operator norm / rigorous $mp.\mathrm{iv}$ bound")
-    ax_a.set_title(r"(a) Battle 1: Unconditional $mp.\mathrm{iv}$ Contraction Bounds (Zero RH)")
+    ax_a.set_title(r"(a) Unconditional $mp.\mathrm{iv}$ Contraction Bounds (Zero RH, $a \leq 1.35$)")
     ax_a.legend(loc="lower right", fontsize=6.9, ncol=1, framealpha=0.94)
 
     # (b) Positive-head vs negative-tail cancellation ratio C_omega^{<1>}(x)
@@ -1310,7 +1310,7 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
     ax_c.set_ylim(-0.005, 0.255)
     ax_c.set_xlabel(r"Cutoff $A$ in $I_\omega(A) = \int_1^A |x^{-1/2} - h_\omega^{\langle 1\rangle}(x)|^2\,dx$")
     ax_c.set_ylabel(r"Cumulative $L^2(1, A)$ defect energy $I_\omega(A)$")
-    ax_c.set_title(r"(c) Battle 3: $L^2(1, A)$ Convergence to Plancherel Thm A.1(2)")
+    ax_c.set_title(r"(c) $L^2(1, A)$ Defect Energy Convergence to Plancherel Limit")
     ax_c.legend(loc="upper left", fontsize=7.4, framealpha=0.94)
 
     ax_ins = ax_c.inset_axes([0.50, 0.56, 0.48, 0.39])
@@ -1340,7 +1340,7 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
     ax_ins.set_title(r"Renormalized $L^2$ Blowup ($\xi'/\xi$)", fontsize=7.5, pad=2.5)
     ax_ins.legend(loc="upper left", fontsize=6.2, framealpha=0.92)
 
-    # (d) Battle 3: Two-scale rescaled Hankel difference operator ||Delta H||_2 / ||H||_2
+    # (d) Two-scale rescaled Hankel difference operator ||Delta H||_2 / ||H||_2
     a_l_arr = [r.a_large for r in two_scale_records]
     r_resc = [r.suppression_ratio_resc for r in two_scale_records]
     r_restr = [r.suppression_ratio_restr for r in two_scale_records]
@@ -1380,7 +1380,7 @@ def generate_fig7_unconditional_reverse_positivity() -> tuple[dict, dict]:
     ax_d.set_ylim(0.0, 1.24)
     ax_d.set_xlabel(r"Large scale $a$ ($a_1 = 1.25$, $\omega = 0.35$)")
     ax_d.set_ylabel(r"Residual norm ratio $\|\Delta H_{\omega;a,a_1}\|_2 / \|H_{\omega,a}\|_2$")
-    ax_d.set_title(r"(d) Battle 3: Two-Scale $\Delta H_{\omega;a,a_1}$ Across Integer Thresholds")
+    ax_d.set_title(r"(d) Two-Scale Difference $\Delta H_{\omega;a,a_1}$ Across Integer Thresholds")
     ax_d.legend(loc="upper left", fontsize=7.6, framealpha=0.94)
 
     fig.tight_layout()
@@ -1593,7 +1593,7 @@ def generate_fig8_prime_free_emergence_and_conrey_li() -> dict:
     ax_d.scatter([282], [cl["eq34_at_w_minus_282"]], color="#dc2626", marker="*", s=160, edgecolors="black", zorder=6, label=rf"$w=-282$ ($t=282$): ${cl['eq34_at_w_minus_282']:.6f} < 0$")
     ax_d.annotate(
         "Rank-1 single-cavity $H(E)$ fails,\n"
-        "whereas Alpöge (grh-compact Ed. 34)\n"
+        "whereas Alpöge (grh-compact, Ed. 40 audit)\n"
         r"uses $m\asymp\sqrt{x},\,r\asymp x^5$ seesaw:" + "\n"
         r"794 modules, sorry=0, Branges=0",
         xy=(282, cl["eq34_at_w_minus_282"]),
@@ -1854,7 +1854,7 @@ def generate_fig9_local_nogo_and_emergence_triad() -> dict:
     ax_d.text(
         0.04,
         0.945,
-        r"Minimal Triad: (1) $xp$ dilation + (2) $\mathbb{Z}$ lattice + (3) Seesaw $\Theta^*\Theta\geq 0$",
+        r"Structural Criterion: (1) $xp$ dilation + (2) $\mathbb{Z}$ lattice + (3) Seesaw $\Theta^*\Theta\geq 0$",
         transform=ax_d.transAxes,
         fontsize=7.3,
         fontweight="bold",
@@ -1880,7 +1880,7 @@ def generate_fig9_local_nogo_and_emergence_triad() -> dict:
         (r"1. Smooth $V_{\mathrm{WS}}^{\mathrm{smooth}}$", "Y", "N", "Y", "N"),
         (r"2. Fractal Wu--Sprung ($d\approx 1.5$)", "Y", "Y*", "Y", "Y*"),
         (r"3. BBM $\Delta^{-1}H_{xp}\Delta$", "Y", "Y", "N", "N"),
-        (r"4. Suzuki $H_{\omega,a}$ ($a\leq 1.35$)", "Y", "Y", "Y", "Y"),
+        (r"4. Suzuki $H_{\omega,a}$ ($a\leq 3.33$)", "Y", "Y", "Y", "Y"),
         (r"5. Alpöge grh-lean ($r\asymp x^5$)", "Y", "Y", "Y", "Y"),
     ]
     row_ys = [0.848, 0.806, 0.764, 0.722, 0.680]
@@ -1894,7 +1894,7 @@ def generate_fig9_local_nogo_and_emergence_triad() -> dict:
     ax_d.set_ylim(-0.08, max(float(np.max(evals_g)) * 1.68, 6.35))
     ax_d.set_xlabel(r"Gram mode index $k$ ($n_{\mathrm{modes}}=18$, $n_{\mathrm{channels}}=4$)")
     ax_d.set_ylabel(r"Eigenvalue $\lambda_k(G)$")
-    ax_d.set_title(r"(d) System C: Minimal Emergence Triad & Seesaw $G = \sum \Theta_k^*\Theta_k \geq 0$")
+    ax_d.set_title(r"(d) Structural Emergence Criterion & Seesaw $G = \sum \Theta_k^*\Theta_k \geq 0$")
     ax_d.legend(loc="lower right", fontsize=7.6, framealpha=0.94)
 
     fig.tight_layout()
@@ -2077,7 +2077,7 @@ def generate_fig10_route2_multichannel_seesaw() -> dict:
 
     ax_c.loglog(x_asy, r_x5, "--", color="#dc2626", linewidth=1.8, label=r"Alpöge grh-lean covolume $r(x) = x^5$")
     ax_c.loglog(x_asy, m_x, "-.", color="#d97706", linewidth=1.7, label=r"grh-lean modulus $m(x) = x^{1/2 - 8\varepsilon}$ ($\varepsilon=1/32$)")
-    ax_c.loglog(x_asy, k_log, ":", color="#2563eb", linewidth=1.6, label=r"Route 2 logarithmic envelope $K_{\min} \sim \ln x$")
+    ax_c.loglog(x_asy, k_log, ":", color="#2563eb", linewidth=1.6, label=r"1D seesaw logarithmic envelope $K_{\min} \sim \ln x$")
     ax_c.loglog(
         [r["x_prime_cutoff"] for r in fin_b],
         [max(1, r["route2_k_min"]) for r in fin_b],
@@ -2085,7 +2085,7 @@ def generate_fig10_route2_multichannel_seesaw() -> dict:
         color="#1d4ed8",
         markersize=5.2,
         linewidth=1.8,
-        label=r"Empirical Route 2 $K_{\min}(x=a^2, \omega=0.25)$",
+        label=r"Empirical 1D seesaw $K_{\min}(x=a^2, \omega=0.25)$",
     )
     ax_c.axhline(3.0, color="#059669", linestyle="--", linewidth=1.2)
     ax_c.annotate(
@@ -2119,7 +2119,7 @@ def generate_fig10_route2_multichannel_seesaw() -> dict:
             markersize=4.8,
             label=rf"$\omega = {omv:.2f}$",
         )
-    ax_d.axvline(1.45, color="#7c3aed", linestyle="--", linewidth=1.2, label=r"Route 2 CAP benchmark $a = 1.45$")
+    ax_d.axvline(1.45, color="#7c3aed", linestyle="--", linewidth=1.2, label=r"First-prime CAP benchmark $a = 1.45$")
     ax_d.set_xlim(1.12, 1.96)
     ax_d.set_ylim(2e-13, 0.25)
     ax_d.set_xlabel(r"Truncation radius $a$")
@@ -2275,7 +2275,7 @@ def generate_fig11_post_grh_infinite_horizon() -> dict:
     ax_a.text(
         0.03,
         0.97,
-        rf"Post-GRH $\omega=0.25 < 1/2$: unimodular err ${err_tex}$",
+        rf"Conditional (RH) $\omega=0.25 < 1/2$: unimodular err ${err_tex}$",
         transform=ax_a.transAxes,
         ha="left",
         va="top",
@@ -2287,7 +2287,7 @@ def generate_fig11_post_grh_infinite_horizon() -> dict:
     ax_a.set_ylim(-0.04, 1.24)
     ax_a.set_xlabel(r"Spectral frequency $u = \operatorname{Re}(z)$")
     ax_a.set_ylabel(r"Inner ratio $|\Theta_{0.25}(u + i v)|$")
-    ax_a.set_title(r"(a) Post-GRH Critical-Strip Innerness ($|\Theta_\omega(z)| < 1$)")
+    ax_a.set_title(r"(a) Conditional Critical-Strip Innerness ($|\Theta_\omega(z)| < 1$)")
     ax_a.legend(loc="lower left", fontsize=7.2, framealpha=0.95)
     ax_a.grid(True, alpha=0.25)
 
@@ -2379,27 +2379,27 @@ def generate_fig11_post_grh_infinite_horizon() -> dict:
     # Panel (d): Three-Regime Parameter-Plane Architectural Closure Map
     ax_d.axhspan(0.50, 1.00, xmin=0.0, xmax=1.0, facecolor="#dbeafe", alpha=0.55)
     ax_d.fill_between([1.0, 1.35], 0.0, 0.50, facecolor="#fef3c7", edgecolor="#d97706", linewidth=1.2, alpha=0.75)
-    ax_d.fill_between([1.35, 1.45], 0.0, 0.50, facecolor="#ddd6fe", edgecolor="#7c3aed", linewidth=1.2, alpha=0.82)
-    ax_d.fill_between([1.45, 25.0], 0.0, 0.50, facecolor="#dcfce7", edgecolor="#059669", linewidth=1.2, alpha=0.60, hatch="//")
+    ax_d.fill_between([1.35, 3.33], 0.0, 0.50, facecolor="#ddd6fe", edgecolor="#7c3aed", linewidth=1.2, alpha=0.82)
+    ax_d.fill_between([3.33, 25.0], 0.0, 0.50, facecolor="#dcfce7", edgecolor="#059669", linewidth=1.2, alpha=0.60, hatch="//")
 
     ax_d.axhline(0.50, color="#1d4ed8", linestyle="-", linewidth=1.8)
-    ax_d.axvline(math.sqrt(2.0), color="#7c3aed", linestyle="--", linewidth=1.5)
-    ax_d.axvline(1.45, color="#059669", linestyle="-.", linewidth=1.4)
+    ax_d.axvline(math.sqrt(2.0), color="#7c3aed", linestyle="--", linewidth=1.4)
+    ax_d.axvline(3.33, color="#059669", linestyle="-.", linewidth=1.4)
 
     ax_d.text(5.2, 0.75, r"Unconditional $\omega \geq 1/2$: Zero-RH $\Theta_\omega$ inner ($\forall a \to +\infty$)", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#1e3a8a", bbox={"boxstyle": "round,pad=0.28", "facecolor": "white", "edgecolor": "#93c5fd", "alpha": 0.94})
     ax_d.text(1.15, 0.25, r"Zero-RH CAP $\leq 1.35$", ha="center", va="center", fontsize=6.9, color="#92400e", rotation=90, bbox={"boxstyle": "round,pad=0.16", "facecolor": "white", "edgecolor": "#fcd34d", "alpha": 0.95})
     ax_d.annotate(
-        r"Route 2 $K=3$ CAP ($a=1.45$)",
-        xy=(1.40, 0.10),
-        xytext=(2.40, 0.07),
+        r"Arrow–Schur & Lean $\mathrm{decide}$ CAP ($a \leq 3.33, p \leq 11$)",
+        xy=(2.20, 0.11),
+        xytext=(3.75, 0.07),
         ha="left",
         va="center",
-        fontsize=7.0,
+        fontsize=6.9,
         color="#4c1d95",
         bbox={"boxstyle": "round,pad=0.18", "facecolor": "#f5f3ff", "edgecolor": "#c4b5fd"},
         arrowprops={"arrowstyle": "->", "color": "#7c3aed", "lw": 1.1},
     )
-    ax_d.text(6.4, 0.29, "Direction A: GlobalInfiniteHorizon.lean\n" + r"$\mathrm{RiemannZetaZerosOnLine} \Rightarrow$" + "\n" + r"$\forall \omega > 0,\ \forall a \in (0,+\infty),\ \|H_{\omega,a}\| < 1$ & $I \pm H_{\omega,a}$ inv." + "\n" + r"(Resolves Regime II $K_{\min} \to +\infty$ ceiling)", ha="center", va="center", fontsize=7.5, color="#065f46", bbox={"boxstyle": "round,pad=0.32", "facecolor": "white", "edgecolor": "#6ee7b7", "alpha": 0.95})
+    ax_d.text(8.8, 0.30, "Conditional (RH): GlobalInfiniteHorizon.lean\n" + r"$\mathrm{RiemannZetaZerosOnLine} \Rightarrow$" + "\n" + r"$\forall \omega > 0,\ \forall a \in (0,+\infty),\ \|H_{\omega,a}\| < 1$ & $I \pm H_{\omega,a}$ inv." + "\n" + r"(Bypasses 1D $K_{\min}(a) \to +\infty$ ceiling)", ha="center", va="center", fontsize=7.1, color="#065f46", bbox={"boxstyle": "round,pad=0.30", "facecolor": "white", "edgecolor": "#6ee7b7", "alpha": 0.95})
     ax_d.annotate(
         r"$p=2$ ($\sqrt{2}$)",
         xy=(math.sqrt(2.0), 0.89),
@@ -2414,12 +2414,12 @@ def generate_fig11_post_grh_infinite_horizon() -> dict:
 
     ax_d.set_xscale("log")
     ax_d.set_xlim(1.0, 20.0)
-    ax_d.set_xticks([1.0, 1.41421356, 2.0, 3.0, 5.0, 8.0, 12.0, 20.0])
-    ax_d.set_xticklabels(["1", r"$\sqrt{2}$", "2", "3", "5", "8", "12", r"$20\to\infty$"])
+    ax_d.set_xticks([1.0, 1.41421356, 2.0, 3.33, 5.0, 8.0, 12.0, 20.0])
+    ax_d.set_xticklabels(["1", r"$\sqrt{2}$", "2", "3.33", "5", "8", "12", r"$20\to\infty$"])
     ax_d.set_ylim(0.0, 1.0)
     ax_d.set_xlabel(r"Truncation radius $a$ (log scale across $a \to +\infty$)")
     ax_d.set_ylabel(r"Critical-strip parameter $\omega > 0$")
-    ax_d.set_title(r"(d) Three-Regime Architecture: Zero-RH CAP vs. Post-GRH Closure")
+    ax_d.set_title(r"(d) Parameter-Plane Regimes: Zero-RH CAP ($a \leq 3.33$) vs. Conditional Closure")
     ax_d.grid(True, which="both", alpha=0.22)
 
     png_path = FIG_DIR / "fig11_post_grh_infinite_horizon.png"
@@ -2447,53 +2447,91 @@ def generate_fig11_post_grh_infinite_horizon() -> dict:
     }
 
 
-def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
-    """
-    Generate Figure 12 (paper main Fig. 8): Prime-3 cusp (a = 1.75 > sqrt(3)) Zero-RH K=6
-    Arrow-Schur CAP, fixed-a parity comb quadratic scaling, post-GRH global sum-rule closure,
-    and omega -> 0+ Sato hyperfunction canonical convergence.
-    """
-    print("[Fig 12 / Main Fig 8] Gathering K=6 Prime-3 CAP, parity comb O(omega^2), sum rule & Sato convergence ...")
-    cert_path = LAB_ROOT / "results" / "phase7_k6_cap_certificate.json"
-    if cert_path.exists():
-        k6_certs = json.loads(cert_path.read_text(encoding="utf-8"))
+def _collect_cap_margins(
+    max_a: float,
+    *,
+    fig7_summary: dict | None = None,
+    fig10_summary: dict | None = None,
+) -> tuple[list[float], list[float], list[float], list[float], dict, dict, dict]:
+    """Collect Zero-RH CAP margins across all certified milestones up to `max_a`."""
+    prev_sum = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
+    f7_src = fig7_summary if fig7_summary is not None else prev_sum.get("fig7_unconditional_reverse_positivity", {})
+    f10_src = fig10_summary if fig10_summary is not None else prev_sum.get("fig10_route2_multichannel_seesaw", {})
+
+    pts_35: dict[float, float] = {}
+    pts_25: dict[float, float] = {}
+    for rec in f7_src.get("certified", []):
+        av = round(float(rec["a"]), 4)
+        if av <= max_a + 1e-9:
+            if abs(float(rec["omega"]) - 0.35) < 1e-9:
+                pts_35[av] = float(rec["margin_below_one_iv"])
+            elif abs(float(rec["omega"]) - 0.25) < 1e-9:
+                pts_25[av] = float(rec["margin_below_one_iv"])
+    for rec in f7_src.get("phase4_a135_certified", []):
+        av = round(float(rec["a"]), 4)
+        if av <= max_a + 1e-9:
+            if abs(float(rec["omega"]) - 0.35) < 1e-9:
+                pts_35[av] = float(rec["margin_below_one_iv"])
+            elif abs(float(rec["omega"]) - 0.25) < 1e-9:
+                pts_25[av] = float(rec["margin_below_one_iv"])
+
+    if max_a >= 1.45 - 1e-9:
+        if "cert_a145_w035" in f10_src:
+            pts_35[1.45] = float(f10_src["cert_a145_w035"]["margin_below_one_iv"])
+        if "cert_a145_w025" in f10_src:
+            pts_25[1.45] = float(f10_src["cert_a145_w025"]["margin_below_one_iv"])
+
+    p7_path = LAB_ROOT / "results" / "phase7_k6_cap_certificate.json"
+    if p7_path.exists():
+        k6_certs = json.loads(p7_path.read_text(encoding="utf-8"))
     else:
         import dataclasses
-        c35 = dataclasses.asdict(certify_prime3_cusp_k6_iv(omega=0.35, a=1.75))
-        c25 = dataclasses.asdict(certify_prime3_cusp_k6_iv(omega=0.25, a=1.75))
-        k6_certs = {"omega_0.35": c35, "omega_0.25": c25}
-        cert_path.write_text(json.dumps(k6_certs, indent=2), encoding="utf-8")
+        k6_certs = {
+            "omega_0.35": dataclasses.asdict(certify_prime3_cusp_k6_iv(omega=0.35, a=1.75)),
+            "omega_0.25": dataclasses.asdict(certify_prime3_cusp_k6_iv(omega=0.25, a=1.75)),
+        }
+        p7_path.write_text(json.dumps(k6_certs, indent=2), encoding="utf-8")
+    if max_a >= 1.75 - 1e-9:
+        pts_35[1.75] = float(k6_certs["omega_0.35"]["margin_below_one_iv"])
+        pts_25[1.75] = float(k6_certs["omega_0.25"]["margin_below_one_iv"])
 
-    comb_res = verify_parity_comb_second_order_expansion(a=1.75, n_basis=24)
-    sum_res = verify_post_grh_global_sum_rule_closure()
-    sato_res = verify_sato_hyperfunction_canonical_convergence(a=1.75)
+    p8_path = LAB_ROOT / "results" / "phase8_prime5_cap_certificate.json"
+    p8_payload = json.loads(p8_path.read_text(encoding="utf-8")) if p8_path.exists() else {"certificates": {}}
+    p8_certs = p8_payload.get("certificates", {})
+    for av in (2.02, 2.24):
+        if av <= max_a + 1e-9 and f"a{av:.2f}_omega0.35" in p8_certs:
+            pts_35[av] = float(mp.mpf(str(p8_certs[f"a{av:.2f}_omega0.35"]["margin_below_one_str"])))
+            pts_25[av] = float(mp.mpf(str(p8_certs[f"a{av:.2f}_omega0.25"]["margin_below_one_str"])))
 
-    # Prior CAP milestones from benchmark_summary.json if present
-    a_35 = [1.75]
-    m_35 = [float(k6_certs["omega_0.35"]["margin_below_one_iv"])]
-    a_25 = [1.75]
-    m_25 = [float(k6_certs["omega_0.25"]["margin_below_one_iv"])]
-    if SUMMARY_JSON.exists():
-        prev_sum = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        f7 = prev_sum.get("fig7_unconditional_reverse_positivity", {}).get("certified", [])
-        extra_35 = [(r["a"], r["margin_below_one_iv"]) for r in f7 if abs(r["omega"] - 0.35) < 1e-9]
-        extra_25 = [(r["a"], r["margin_below_one_iv"]) for r in f7 if abs(r["omega"] - 0.25) < 1e-9]
-        f10 = prev_sum.get("fig10_route2_multichannel_seesaw", {})
-        if "cert_a145_w035" in f10:
-            extra_35.append((f10["cert_a145_w035"]["a"], f10["cert_a145_w035"]["margin_below_one_iv"]))
-        if "cert_a145_w025" in f10:
-            extra_25.append((f10["cert_a145_w025"]["a"], f10["cert_a145_w025"]["margin_below_one_iv"]))
-        pts_35 = sorted(extra_35 + list(zip(a_35, m_35)))
-        pts_25 = sorted(extra_25 + list(zip(a_25, m_25)))
-        a_35, m_35 = [p[0] for p in pts_35], [p[1] for p in pts_35]
-        a_25, m_25 = [p[0] for p in pts_25], [p[1] for p in pts_25]
+    p9_path = LAB_ROOT / "results" / "phase9_higher_prime_cap_certificate.json"
+    p9_payload = json.loads(p9_path.read_text(encoding="utf-8")) if p9_path.exists() else {"certificates": []}
+    for rec in p9_payload.get("certificates", []):
+        av = round(float(rec["a"]), 4)
+        if av <= max_a + 1e-9:
+            marg = float(mp.mpf(str(rec["margin_below_one_str"])))
+            if abs(float(rec["omega"]) - 0.35) < 1e-9:
+                pts_35[av] = marg
+            elif abs(float(rec["omega"]) - 0.25) < 1e-9:
+                pts_25[av] = marg
 
-    fig, axes = plt.subplots(2, 2, figsize=(13.8, 10.0))
-    fig.subplots_adjust(hspace=0.32, wspace=0.24, top=0.94, bottom=0.07, left=0.07, right=0.97)
-    ax_a, ax_b = axes[0, 0], axes[0, 1]
-    ax_c, ax_d = axes[1, 0], axes[1, 1]
+    a_35 = sorted(pts_35.keys())
+    m_35 = [pts_35[av] for av in a_35]
+    a_25 = sorted(pts_25.keys())
+    m_25 = [pts_25[av] for av in a_25]
+    return a_35, m_35, a_25, m_25, k6_certs, p8_payload, p9_payload
 
-    # Panel (a): Zero-RH CAP horizon crossing sqrt(2) and sqrt(3) + K=6 channel coupling inset
+
+def _draw_k6_prime3_cap_panel(
+    ax_a: plt.Axes,
+    a_35: list[float],
+    m_35: list[float],
+    a_25: list[float],
+    m_25: list[float],
+    k6_certs: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot Zero-RH K=6 Arrow-Schur CAP crossing sqrt(2) and sqrt(3) with channel inset."""
     ax_a.semilogy(a_35, m_35, "o-", color="#2563eb", linewidth=1.9, markersize=6.0, label=r"$\omega = 0.35$ certified gap $1 - \mathrm{UB}_{\mathrm{iv}}$")
     ax_a.semilogy(a_25, m_25, "s-", color="#dc2626", linewidth=1.9, markersize=5.8, label=r"$\omega = 0.25$ certified gap $1 - \mathrm{UB}_{\mathrm{iv}}$")
     ax_a.axvline(math.sqrt(2.0), color="#64748b", linestyle="--", linewidth=1.2)
@@ -2515,12 +2553,11 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     ax_a.set_xlim(1.01, 1.82)
     ax_a.set_ylim(2e-10, 0.9)
     ax_a.set_xlabel(r"Truncation radius $a$ (Zero-RH, runtime $\zeta$-poisoned)")
-    ax_a.set_ylabel(r"Certified gap $1 - \|H_{\omega,a}\|_{\mathrm{upper,iv}} > 0$")
-    ax_a.set_title(r"(a) Zero-RH $K=6$ Arrow–Schur CAP Across $a = \sqrt{3}$")
+    ax_a.set_ylabel(r"Certified gap $1 - \|H_{\omega,a}\|_{\mathrm{iv}} > 0$")
+    ax_a.set_title(title)
     ax_a.legend(loc="upper right", fontsize=7.5, framealpha=0.95)
     ax_a.grid(True, which="both", alpha=0.25)
 
-    # Inset in Panel (a): K=6 coupling channel upper bounds ||B_{6,k}||
     ax_a_in = ax_a.inset_axes([0.10, 0.09, 0.43, 0.36])
     ch_k = np.arange(1, 7)
     b35 = np.asarray(c35_info["b_channel_uppers_iv"], dtype=float)
@@ -2535,15 +2572,16 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     ax_a_in.tick_params(labelsize=7.0)
     ax_a_in.grid(True, which="both", alpha=0.22)
 
-    # Panel (b): Fixed-a=1.75 parity comb quadratic remainder O(omega^2)
+
+def _draw_parity_comb_panel(ax_b: plt.Axes, comb_res: dict, *, title: str) -> None:
+    """Plot fixed-a=1.75 parity comb quadratic remainder O(omega^2)."""
     rows_b = sorted(comb_res["rows"], key=lambda r: r["omega"])
     w_b = np.array([r["omega"] for r in rows_b], dtype=float)
     e1_b = np.array([r["err_1"] for r in rows_b], dtype=float)
     e2_b = np.array([r["err_2"] for r in rows_b], dtype=float)
     ax_b.loglog(w_b, e1_b, "s--", color="#64748b", linewidth=1.6, markersize=5.2, label=r"$\|H_{\omega,a} - R_L\|_2 \sim O(\omega)$")
     ax_b.loglog(w_b, e2_b, "o-", color="#7c3aed", linewidth=2.0, markersize=6.0, label=rf"$\|H_{{\omega,a}} - R_L - 2\omega K_1\|_2$ (slope ${comb_res['empirical_o2_slope']:.2f}$)")
-    ref_o2 = 6.5 * (w_b ** 2)
-    ax_b.loglog(w_b, ref_o2, ":", color="#4c1d95", linewidth=1.4, label=r"Reference $O(\omega^2)$ scaling")
+    ax_b.loglog(w_b, 6.5 * (w_b ** 2), ":", color="#4c1d95", linewidth=1.4, label=r"Reference $O(\omega^2)$ scaling")
     ax_b.text(
         0.96,
         0.06,
@@ -2562,11 +2600,13 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     ax_b.xaxis.set_minor_formatter(NullFormatter())
     ax_b.set_xlabel(r"Critical-strip parameter $\omega$ ($a = 1.75 > \sqrt{3}$)")
     ax_b.set_ylabel(r"Operator residual norm $\|\cdot\|_2$")
-    ax_b.set_title(r"(b) Fixed-$a$ Parity Comb $H_{\omega,a} = R_L + 2\omega K_1 + O(\omega^2)$")
+    ax_b.set_title(title)
     ax_b.legend(loc="upper left", fontsize=7.6, framealpha=0.95)
     ax_b.grid(True, which="both", alpha=0.25)
 
-    # Panel (c): Post-GRH global sum rule closure lim_{a->inf} B_a'(0) = 0 + cumulative integral inset
+
+def _draw_sum_rule_panel(ax_c: plt.Axes, sum_res: dict, *, title: str) -> None:
+    """Plot conditional global sum rule lim_{a->+inf} B_a'(0) = 0 and ODE integral."""
     palette_c = {"0.25": "#dc2626", "0.35": "#d97706", "0.75": "#2563eb"}
     for w_k in ("0.75", "0.35", "0.25"):
         grp = sum_res["by_omega"][w_k]
@@ -2580,7 +2620,7 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     ax_c.set_ylim(3e-16, 8e2)
     ax_c.set_xlabel(r"Truncation radius $a \geq 1$")
     ax_c.set_ylabel(r"Normalized zero-slope $|B_a'(0)/A_\omega(0)|$")
-    ax_c.set_title(r"(c) Post-GRH Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
+    ax_c.set_title(title)
     ax_c.legend(loc="upper right", fontsize=7.2, framealpha=0.95, ncol=2)
     ax_c.grid(True, which="both", alpha=0.25)
 
@@ -2606,7 +2646,9 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     ax_c_in.tick_params(labelsize=6.8)
     ax_c_in.grid(True, alpha=0.22)
 
-    # Panel (d): omega -> 0+ Sato hyperfunction canonical convergence & jump recovery inset
+
+def _draw_sato_hyperfunction_panel(ax_d: plt.Axes, sato_res: dict, *, title: str) -> None:
+    """Plot omega -> 0+ Sato hyperfunction strip convergence and boundary jump inset."""
     rows_d = sorted(sato_res["rows"], key=lambda r: r["omega"])
     w_d = np.array([r["omega"] for r in rows_d], dtype=float)
     sa_d = np.array([r["strip_sup_err_A"] for r in rows_d], dtype=float)
@@ -2623,7 +2665,7 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     ax_d.xaxis.set_minor_formatter(NullFormatter())
     ax_d.set_xlabel(r"Regularizer $\omega \to 0^+$ ($a = 1.75$, $y_0 = 0.25$)")
     ax_d.set_ylabel(r"Hyperfunction convergence error")
-    ax_d.set_title(r"(d) $\omega \to 0^+$ Sato Hyperfunction Limit $(A_{\mathrm{norm}}, m_\omega^2 B_{\mathrm{norm}})$")
+    ax_d.set_title(title)
     ax_d.legend(loc="upper left", fontsize=7.3, framealpha=0.95)
     ax_d.grid(True, which="both", alpha=0.25)
 
@@ -2645,10 +2687,40 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     ax_d_in.tick_params(labelsize=6.8)
     ax_d_in.grid(True, which="both", alpha=0.22)
 
-    png_path = FIG_DIR / "fig12_prime3_comb_and_hyperfunction.png"
-    pdf_path = FIG_DIR / "fig12_prime3_comb_and_hyperfunction.pdf"
-    fig.savefig(png_path, dpi=300)
-    fig.savefig(pdf_path)
+
+def generate_fig12_prime3_comb_and_hyperfunction(
+    *,
+    comb_res: dict | None = None,
+    sum_res: dict | None = None,
+    sato_res: dict | None = None,
+    fig7_summary: dict | None = None,
+    fig10_summary: dict | None = None,
+) -> dict:
+    """
+    Generate Figure 12: Prime-3 cusp (a = 1.75 > sqrt(3)) Zero-RH K=6 Arrow-Schur CAP,
+    fixed-a parity comb quadratic scaling, conditional global sum-rule closure,
+    and omega -> 0+ Sato hyperfunction canonical convergence.
+    """
+    print("[Fig 12] Gathering K=6 Prime-3 CAP, parity comb O(omega^2), sum rule & Sato convergence ...")
+    a_35, m_35, a_25, m_25, k6_certs, _, _ = _collect_cap_margins(
+        1.75, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+    if comb_res is None:
+        comb_res = verify_parity_comb_second_order_expansion(a=1.75, n_basis=24)
+    if sum_res is None:
+        sum_res = verify_post_grh_global_sum_rule_closure()
+    if sato_res is None:
+        sato_res = verify_sato_hyperfunction_canonical_convergence(a=1.75)
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.8, 10.0))
+    fig.subplots_adjust(hspace=0.32, wspace=0.24, top=0.94, bottom=0.07, left=0.07, right=0.97)
+    _draw_k6_prime3_cap_panel(axes[0, 0], a_35, m_35, a_25, m_25, k6_certs, title=r"(a) Zero-RH $K=6$ Arrow–Schur CAP Across $a = \sqrt{3}$")
+    _draw_parity_comb_panel(axes[0, 1], comb_res, title=r"(b) Fixed-$a$ Parity Comb $H_{\omega,a} = R_L + 2\omega K_1 + O(\omega^2)$")
+    _draw_sum_rule_panel(axes[1, 0], sum_res, title=r"(c) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
+    _draw_sato_hyperfunction_panel(axes[1, 1], sato_res, title=r"(d) $\omega \to 0^+$ Sato Hyperfunction Limit $(A_{\mathrm{norm}}, m_\omega^2 B_{\mathrm{norm}})$")
+
+    fig.savefig(FIG_DIR / "fig12_prime3_comb_and_hyperfunction.png", dpi=300)
+    fig.savefig(FIG_DIR / "fig12_prime3_comb_and_hyperfunction.pdf")
     plt.close(fig)
 
     return {
@@ -2679,72 +2751,17 @@ def generate_fig12_prime3_comb_and_hyperfunction() -> dict:
     }
 
 
-def generate_fig13_five_frontiers_closure() -> dict:
-    """
-    Generate Figure 13 (paper main Fig. 9): Unified closure of the five remaining
-    frontier problems:
-      (a) Problem 1: Zero-RH Global-Poly Arrow-Schur CAP across n=4 (a=2.02) and p=5 (a=2.24);
-      (b) Problem 2: Exact a -> 1+ exponential boundary-layer collapse & log_L=-200 solve;
-      (c) Problem 4: Schatten-Konig s_j ~ j^{-omega} scaling & omega -> 0+ anomaly cancellation;
-      (d) Problems 3 & 5: GRHLeanBridge audit + uncoupled 1/omega blowup vs coupled omega(a)=c/ln(a) closure.
-    """
-    print("[Fig 13 / Main Fig 9] Gathering five-frontiers closure diagnostics across Problems 1-5 ...")
-    p8_cert_path = LAB_ROOT / "results" / "phase8_prime5_cap_certificate.json"
-    if not p8_cert_path.exists():
-        raise FileNotFoundError(
-            f"Missing {p8_cert_path}; run prime5_global_poly_cap.py before generating Fig. 13."
-        )
-    p8_payload = json.loads(p8_cert_path.read_text(encoding="utf-8"))
-    p8_certs = p8_payload["certificates"]
-
-    # Collect Zero-RH CAP margins across all milestones a in [1.05, 2.24]
-    pts_35_dict: dict[float, float] = {}
-    pts_25_dict: dict[float, float] = {}
-    if SUMMARY_JSON.exists():
-        prev_sum = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        for r in prev_sum.get("fig7_unconditional_reverse_positivity", {}).get("certified", []):
-            if abs(float(r["omega"]) - 0.35) < 1e-9:
-                pts_35_dict[round(float(r["a"]), 4)] = float(r["margin_below_one_iv"])
-            elif abs(float(r["omega"]) - 0.25) < 1e-9:
-                pts_25_dict[round(float(r["a"]), 4)] = float(r["margin_below_one_iv"])
-        f10 = prev_sum.get("fig10_route2_multichannel_seesaw", {})
-        if "cert_a145_w035" in f10:
-            pts_35_dict[1.45] = float(f10["cert_a145_w035"]["margin_below_one_iv"])
-        if "cert_a145_w025" in f10:
-            pts_25_dict[1.45] = float(f10["cert_a145_w025"]["margin_below_one_iv"])
-
-    p7_cert_path = LAB_ROOT / "results" / "phase7_k6_cap_certificate.json"
-    if p7_cert_path.exists():
-        k6_certs = json.loads(p7_cert_path.read_text(encoding="utf-8"))
-        pts_35_dict[1.75] = float(k6_certs["omega_0.35"]["margin_below_one_iv"])
-        pts_25_dict[1.75] = float(k6_certs["omega_0.25"]["margin_below_one_iv"])
-
-    for a_val in (2.02, 2.24):
-        r35 = p8_certs[f"a{a_val:.2f}_omega0.35"]
-        r25 = p8_certs[f"a{a_val:.2f}_omega0.25"]
-        pts_35_dict[a_val] = float(mp.mpf(str(r35["margin_below_one_str"])))
-        pts_25_dict[a_val] = float(mp.mpf(str(r25["margin_below_one_str"])))
-
-    a_35 = sorted(pts_35_dict.keys())
-    m_35 = [pts_35_dict[av] for av in a_35]
-    a_25 = sorted(pts_25_dict.keys())
-    m_25 = [pts_25_dict[av] for av in a_25]
-
-    bl_res = verify_boundary_layer_asymptotic_collapse()
-    bnd_res = verify_schatten_class_boundaries()
-    konig_res = verify_konig_regularized_scale_factor()
-    anom_res = verify_omega_zero_anomaly_cancellation()
-    pl_res = verify_uncoupled_plancherel_blowup()
-    csato_res = verify_coupled_sato_strip_closure()
-    csum_res = verify_coupled_sum_rule_to_lagarias()
-    bridge_res = run_grh_lean_bridge_audit(LAB_ROOT)
-
-    fig, axes = plt.subplots(2, 2, figsize=(14.0, 10.2))
-    fig.subplots_adjust(hspace=0.34, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.915)
-    ax_a, ax_b = axes[0, 0], axes[0, 1]
-    ax_c, ax_d = axes[1, 0], axes[1, 1]
-
-    # Panel (a): Problem 1 - Zero-RH CAP margins past sqrt(2), sqrt(3), 2, sqrt(5)
+def _draw_prime5_cap_panel(
+    ax_a: plt.Axes,
+    a_35: list[float],
+    m_35: list[float],
+    a_25: list[float],
+    m_25: list[float],
+    p8_certs: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot Zero-RH Global-Poly CAP margins past n=4 (2.02) and p=5 (2.24)."""
     ax_a.semilogy(a_35, m_35, "o-", color="#2563eb", linewidth=1.9, markersize=5.8, label=r"$\omega = 0.35$ certified margin $1 - \mathrm{UB}_{\mathrm{iv}}$")
     ax_a.semilogy(a_25, m_25, "s-", color="#dc2626", linewidth=1.9, markersize=5.6, label=r"$\omega = 0.25$ certified margin $1 - \mathrm{UB}_{\mathrm{iv}}$")
     cusps = [
@@ -2762,7 +2779,7 @@ def generate_fig13_five_frontiers_closure() -> dict:
     ax_a.set_ylim(max(1e-24, 0.08 * min_m), 1.2)
     ax_a.set_xlabel(r"Truncation radius $a$ (Zero-RH, runtime $\zeta$-poisoned)")
     ax_a.set_ylabel(r"Certified gap $1 - \|H_{\omega,a}\|_{\mathrm{iv}} > 0$")
-    ax_a.set_title(r"(a) Problem 1: Zero-RH Global-Poly CAP Past $p=5$ ($\sqrt{5}$)")
+    ax_a.set_title(title)
     ax_a.legend(loc="upper right", fontsize=7.4, framealpha=0.95)
     ax_a.grid(True, which="both", alpha=0.25)
 
@@ -2780,7 +2797,9 @@ def generate_fig13_five_frontiers_closure() -> dict:
     ax_a_in.tick_params(labelsize=6.8)
     ax_a_in.grid(True, axis="y", alpha=0.22)
 
-    # Panel (b): Problem 2 - Exact a -> 1+ exponential boundary layer collapse & O(omega^2) inset
+
+def _draw_boundary_layer_panel(ax_b: plt.Axes, bl_res: dict, *, title: str) -> None:
+    """Plot exact a -> 1+ exponential boundary-layer collapse & O(omega^2) inset."""
     tau_grid = np.linspace(0.10, 3.0, 240)
     mbl_curve = np.array([m_bl_exact(float(t)) for t in tau_grid], dtype=float)
     ax_b.plot(tau_grid, mbl_curve, "-", color="#0f172a", linewidth=2.1, label=r"Master $m_{\mathrm{BL}}(\tau) = \sqrt{\coth(\tau/2)}$")
@@ -2803,20 +2822,16 @@ def generate_fig13_five_frontiers_closure() -> dict:
     ax_b.set_ylim(0.85, 4.1)
     ax_b.set_xlabel(r"Rescaled boundary-layer coordinate $\tau = \omega \ln(c_{\mathrm{BL}} / L)$")
     ax_b.set_ylabel(r"Titchmarsh–Weyl scale $m_\omega(e^L)$")
-    ax_b.set_title(r"(b) Problem 2: Exact $a \to 1^+$ Boundary-Layer Collapse")
+    ax_b.set_title(title)
     ax_b.legend(loc="upper right", fontsize=7.1, framealpha=0.95)
     ax_b.grid(True, alpha=0.25)
 
     ax_b_in = ax_b.inset_axes([0.50, 0.34, 0.45, 0.31])
-    tau_colors = ["#2563eb", "#0f766e", "#dc2626"]
-    tau_in_picks = [0.15, 0.70, 2.80]
-    for tv, col in zip(tau_in_picks, tau_colors):
+    for tv, col in zip([0.15, 0.70, 2.80], ["#2563eb", "#0f766e", "#dc2626"]):
         if tv in bl_res["collapse_by_tau"]:
             rows_t = sorted(bl_res["collapse_by_tau"][tv]["rows"], key=lambda r: r["omega"])
-            w_arr = [r["omega"] for r in rows_t]
-            e_arr = [r["abs_err"] for r in rows_t]
             sl = bl_res["collapse_by_tau"][tv]["empirical_convergence_slope"]
-            ax_b_in.loglog(w_arr, e_arr, "o-", color=col, linewidth=1.3, markersize=3.8, label=rf"$\tau={tv}$ ({sl:.2f})")
+            ax_b_in.loglog([r["omega"] for r in rows_t], [r["abs_err"] for r in rows_t], "o-", color=col, linewidth=1.3, markersize=3.8, label=rf"$\tau={tv}$ ({sl:.2f})")
     ax_b_in.set_xticks([0.005, 0.02, 0.08])
     ax_b_in.set_xticklabels([r"$0.005$", r"$0.02$", r"$0.08$"])
     ax_b_in.xaxis.set_minor_formatter(NullFormatter())
@@ -2825,19 +2840,23 @@ def generate_fig13_five_frontiers_closure() -> dict:
     ax_b_in.tick_params(labelsize=6.6)
     ax_b_in.grid(True, which="both", alpha=0.22)
 
-    # Panel (c): Problem 4 - Schatten-Konig s_j ~ j^{-omega} exponents & anomaly cancellation inset
+
+def _draw_schatten_konig_panel(
+    ax_c: plt.Axes,
+    bnd_res: dict,
+    konig_res: dict,
+    anom_res: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot Schatten-Konig s_j ~ j^{-omega} exponents and anomaly cancellation inset."""
     om_keys = sorted(bnd_res["by_omega"].keys(), key=lambda k: float(k))
     om_vals_c = [bnd_res["by_omega"][k]["omega"] for k in om_keys]
     dec_vals_c = [bnd_res["by_omega"][k]["empirical_decay_exponent"] for k in om_keys]
     ax_c.plot([0.18, 0.64], [0.18, 0.64], "--", color="#64748b", linewidth=1.4, label=r"Theory exponent $\alpha = \omega$ ($p_{\mathrm{crit}} = 1/\omega$)")
     ax_c.plot(om_vals_c, dec_vals_c, "o-", color="#2563eb", linewidth=2.0, markersize=6.5, label=r"Fitted $s_j(H_{\omega,a}) \asymp C j^{-\alpha}$ ($a=1.25$)")
     for xv, yv in zip(om_vals_c, dec_vals_c):
-        if xv > 0.5:
-            dx, dy = -0.055, 0.026
-        elif xv > 0.35:
-            dx, dy = 0.016, -0.036
-        else:
-            dx, dy = 0.012, -0.032
+        dx, dy = (-0.055, 0.026) if xv > 0.5 else ((0.016, -0.036) if xv > 0.35 else (0.012, -0.032))
         ax_c.annotate(rf"$p_c={1.0/xv:.2f}$", xy=(xv, yv), xytext=(xv + dx, yv + dy), fontsize=7.3, color="#1e3a8a")
 
     ax_c.text(
@@ -2858,19 +2877,16 @@ def generate_fig13_five_frontiers_closure() -> dict:
     ax_c.set_ylim(0.18, 0.68)
     ax_c.set_xlabel(r"Critical-strip parameter $\omega$")
     ax_c.set_ylabel(r"Singular-value decay exponent $\alpha$")
-    ax_c.set_title(r"(c) Problem 4: Schatten–König Scaling & Anomaly Cancellation")
+    ax_c.set_title(title)
     ax_c.legend(loc="upper left", fontsize=7.4, framealpha=0.95)
     ax_c.grid(True, alpha=0.25)
 
     ax_c_in = ax_c.inset_axes([0.075, 0.545, 0.395, 0.295])
     anom_rows = sorted(anom_res["rows"], key=lambda r: r["omega"])
     w_an = [r["omega"] for r in anom_rows]
-    lp_an = [r["log_pos_branch"] for r in anom_rows]
-    ln_an = [r["log_neg_branch"] for r in anom_rows]
-    p6_an = [r["paired_weierstrass_p6"] for r in anom_rows]
-    ax_c_in.semilogx(w_an, lp_an, "^--", color="#dc2626", linewidth=1.3, markersize=4.0, label=r"$+\lambda$ branch")
-    ax_c_in.semilogx(w_an, ln_an, "v--", color="#2563eb", linewidth=1.3, markersize=4.0, label=r"$-\lambda$ branch")
-    ax_c_in.semilogx(w_an, p6_an, "o-", color="#0f766e", linewidth=1.7, markersize=4.4, label=r"Paired $p=6$")
+    ax_c_in.semilogx(w_an, [r["log_pos_branch"] for r in anom_rows], "^--", color="#dc2626", linewidth=1.3, markersize=4.0, label=r"$+\lambda$ branch")
+    ax_c_in.semilogx(w_an, [r["log_neg_branch"] for r in anom_rows], "v--", color="#2563eb", linewidth=1.3, markersize=4.0, label=r"$-\lambda$ branch")
+    ax_c_in.semilogx(w_an, [r["paired_weierstrass_p6"] for r in anom_rows], "o-", color="#0f766e", linewidth=1.7, markersize=4.4, label=r"Paired $p=6$")
     ax_c_in.set_ylim(-88.0, 128.0)
     ax_c_in.set_xticks([0.01, 0.05, 0.2])
     ax_c_in.set_xticklabels([r"$0.01$", r"$0.05$", r"$0.2$"])
@@ -2880,24 +2896,30 @@ def generate_fig13_five_frontiers_closure() -> dict:
     ax_c_in.tick_params(labelsize=6.6)
     ax_c_in.grid(True, which="both", alpha=0.22)
 
-    # Panel (d): Problems 3 & 5 - GRHLeanBridge & coupled omega(a)=c/ln(a) vs uncoupled blowup inset
+
+def _draw_coupled_double_limit_panel(
+    ax_d: plt.Axes,
+    pl_res: dict,
+    csato_res: dict,
+    csum_res: dict,
+    bridge_res: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot coupled omega(a)=c/ln(a) convergence vs uncoupled 1/omega Plancherel blowup."""
     rows_sr = csum_res["rows"]
-    a_sr = [r["a"] for r in rows_sr]
-    e_sr = [r["abs_err_to_lagarias"] for r in rows_sr]
-    ax_d.semilogy(a_sr, e_sr, "o-", color="#0f766e", linewidth=1.9, markersize=5.4, label=r"Coupled sum-rule err ($\omega=0.08/\ln a$)")
+    ax_d.semilogy([r["a"] for r in rows_sr], [r["abs_err_to_lagarias"] for r in rows_sr], "o-", color="#0f766e", linewidth=1.9, markersize=5.4, label=r"Coupled sum-rule err ($\omega=0.08/\ln a$)")
 
     rows_s50 = csato_res["by_y0"]["0.50"]["rows"]
-    a_s50 = [r["a"] for r in rows_s50]
-    e_s50 = [r["max_upper_err"] for r in rows_s50]
     ax_d_r = ax_d.twinx()
-    ax_d_r.semilogy(a_s50, e_s50, "s--", color="#7c3aed", linewidth=1.7, markersize=5.0, label=r"Sato strip $y_0=0.50$ ($\omega=0.30/\ln a$)")
+    ax_d_r.semilogy([r["a"] for r in rows_s50], [r["max_upper_err"] for r in rows_s50], "s--", color="#7c3aed", linewidth=1.7, markersize=5.0, label=r"Sato strip $y_0=0.50$ ($\omega=0.30/\ln a$)")
     ax_d_r.set_ylabel(r"Sato strip sup error on $\mathbb{R} + 0.50i$", color="#7c3aed")
     ax_d_r.tick_params(axis="y", colors="#7c3aed")
 
     ax_d.set_xlabel(r"Coupled truncation horizon $a \to +\infty$")
     ax_d.set_ylabel(r"Sum-rule error $|\frac{1}{\omega}\int_0^{\ln a} m^{-2}\,du - \frac{\xi''}{\xi}|$", color="#0f766e")
     ax_d.tick_params(axis="y", colors="#0f766e")
-    ax_d.set_title(r"(d) Problems 3 & 5: GRH Bridge & Coupled Double Limit")
+    ax_d.set_title(title)
     ax_d.grid(True, which="both", alpha=0.25)
 
     lines1, lbls1 = ax_d.get_legend_handles_labels()
@@ -2910,10 +2932,8 @@ def generate_fig13_five_frontiers_closure() -> dict:
     ax_d_in.patch.set_alpha(1.0)
     rows_pl = sorted(pl_res["rows"], key=lambda r: r["omega"])
     w_pl = [r["omega"] for r in rows_pl]
-    i_pl = [r["renorm_I_over_4w2"] for r in rows_pl]
-    p_pl = [r["residue_prediction"] for r in rows_pl]
-    ax_d_in.loglog(w_pl, i_pl, "o-", color="#dc2626", linewidth=1.5, markersize=4.2, label=r"$I_\omega(\infty)/(4\omega^2)$")
-    ax_d_in.loglog(w_pl, p_pl, ":", color="#1e293b", linewidth=1.3, label=r"$\xi''(1/2)/(2\omega\xi)$")
+    ax_d_in.loglog(w_pl, [r["renorm_I_over_4w2"] for r in rows_pl], "o-", color="#dc2626", linewidth=1.5, markersize=4.2, label=r"$I_\omega(\infty)/(4\omega^2)$")
+    ax_d_in.loglog(w_pl, [r["residue_prediction"] for r in rows_pl], ":", color="#1e293b", linewidth=1.3, label=r"$\xi''(1/2)/(2\omega\xi)$")
     ax_d_in.set_xticks([0.03, 0.1, 0.35])
     ax_d_in.set_xticklabels([r"$0.03$", r"$0.1$", r"$0.35$"])
     ax_d_in.xaxis.set_minor_formatter(NullFormatter())
@@ -2937,10 +2957,55 @@ def generate_fig13_five_frontiers_closure() -> dict:
         bbox={"boxstyle": "round,pad=0.22", "facecolor": "#f0fdf4", "edgecolor": "#86efac"},
     )
 
-    png_path = FIG_DIR / "fig13_five_frontiers_closure.png"
-    pdf_path = FIG_DIR / "fig13_five_frontiers_closure.pdf"
-    fig.savefig(png_path, dpi=300)
-    fig.savefig(pdf_path)
+
+def generate_fig13_five_frontiers_closure(
+    *,
+    bl_res: dict | None = None,
+    bnd_res: dict | None = None,
+    konig_res: dict | None = None,
+    anom_res: dict | None = None,
+    pl_res: dict | None = None,
+    csato_res: dict | None = None,
+    csum_res: dict | None = None,
+    bridge_res: dict | None = None,
+    fig7_summary: dict | None = None,
+    fig10_summary: dict | None = None,
+) -> dict:
+    """
+    Generate Figure 13: Unified synthesis of Prime-5 CAP, a->1+ boundary layer,
+    Schatten-Konig determinants, GRHLeanBridge audit, and coupled double-limit closure.
+    """
+    print("[Fig 13] Gathering spectral, asymptotic & bridge closure diagnostics ...")
+    a_35, m_35, a_25, m_25, _, p8_payload, _ = _collect_cap_margins(
+        2.24, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+    p8_certs = p8_payload["certificates"]
+    if bl_res is None:
+        bl_res = verify_boundary_layer_asymptotic_collapse()
+    if bnd_res is None:
+        bnd_res = verify_schatten_class_boundaries()
+    if konig_res is None:
+        konig_res = verify_konig_regularized_scale_factor()
+    if anom_res is None:
+        anom_res = verify_omega_zero_anomaly_cancellation()
+    if pl_res is None:
+        pl_res = verify_uncoupled_plancherel_blowup()
+    if csato_res is None:
+        csato_res = verify_coupled_sato_strip_closure()
+    if csum_res is None:
+        csum_res = verify_coupled_sum_rule_to_lagarias()
+    if bridge_res is None:
+        bridge_res = run_grh_lean_bridge_audit(LAB_ROOT, require_all_firewalls=True)
+
+    fig, axes = plt.subplots(2, 2, figsize=(14.0, 10.2))
+    fig.subplots_adjust(hspace=0.34, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.915)
+    _draw_prime5_cap_panel(axes[0, 0], a_35, m_35, a_25, m_25, p8_certs, title=r"(a) Zero-RH Global-Poly CAP Past $p=5$ ($\sqrt{5}$)")
+    _draw_boundary_layer_panel(axes[0, 1], bl_res, title=r"(b) Exact $a \to 1^+$ Boundary-Layer Collapse")
+    _draw_schatten_konig_panel(axes[1, 0], bnd_res, konig_res, anom_res, title=r"(c) Schatten–König Scaling & Anomaly Cancellation")
+    _draw_coupled_double_limit_panel(axes[1, 1], pl_res, csato_res, csum_res, bridge_res, title=r"(d) GRH Bridge & Coupled Double Limit")
+
+    fig.savefig(FIG_DIR / "fig13_five_frontiers_closure.png", dpi=300)
+    fig.savefig(FIG_DIR / "fig13_five_frontiers_closure.pdf")
     plt.close(fig)
 
     return {
@@ -2979,86 +3044,19 @@ def generate_fig13_five_frontiers_closure() -> dict:
     }
 
 
-def generate_fig14_six_problems_complete_closure() -> dict:
-    """
-    Fig 14 (Main Fig 10): Complete synthesis of Problems 1-6:
-      (a) Problems 2 & 3: Zero-RH CAP margins across p=2,3,n=4,p=5,7,n=8,9,p=11 (to a=3.33),
-          all 14 Lean 4 in-kernel `by decide` certificates, and empirical p=13 probe;
-      (b) Problems 1 & 4: Upstream `grh-lean` 221-module DAG depth & cone sizes, 3,456 SHA-256
-          parity, live Edition 40 audit, and same-kernel 19-module / 297-theorem AxiomCheck;
-      (c) Problems 5 & 6: Archimedean-preconditioned M-stabilization & pure omega=0 canonical
-          pair convergence toward omega->0+ (3.66e-6 at omega=0.002);
-      (d) Problem 6: Direct pure omega=0 Fejer-Weil positivity W_a > 0 across a in [1.2, 10.0]
-          and explicit-formula agreement across 300 zeros.
-    """
-    print("[Fig 14 / Main Fig 10] Gathering Problems 1-6 verification & closure metrics ...")
-    p9_cert_path = LAB_ROOT / "results" / "phase9_higher_prime_cap_certificate.json"
-    p9_payload = json.loads(p9_cert_path.read_text(encoding="utf-8"))
-    p9_certs = p9_payload["certificates"]
-    p9_probe = p9_payload["empirical_p13_scaling_probe"]
-
-    p8_cert_path = LAB_ROOT / "results" / "phase8_prime5_cap_certificate.json"
-    p8_certs = json.loads(p8_cert_path.read_text(encoding="utf-8"))["certificates"]
-    p7_cert_path = LAB_ROOT / "results" / "phase7_k6_cap_certificate.json"
-    p7_certs = json.loads(p7_cert_path.read_text(encoding="utf-8"))
-
-    pts_35_dict: dict[float, float] = {}
-    pts_25_dict: dict[float, float] = {}
-    if SUMMARY_JSON.exists():
-        prev_sum = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        for r in prev_sum.get("fig7_unconditional_reverse_positivity", {}).get("certified", []):
-            if abs(float(r["omega"]) - 0.35) < 1e-9:
-                pts_35_dict[round(float(r["a"]), 4)] = float(r["margin_below_one_iv"])
-            elif abs(float(r["omega"]) - 0.25) < 1e-9:
-                pts_25_dict[round(float(r["a"]), 4)] = float(r["margin_below_one_iv"])
-        f10 = prev_sum.get("fig10_route2_multichannel_seesaw", {})
-        if "cert_a145_w035" in f10:
-            pts_35_dict[1.45] = float(f10["cert_a145_w035"]["margin_below_one_iv"])
-        if "cert_a145_w025" in f10:
-            pts_25_dict[1.45] = float(f10["cert_a145_w025"]["margin_below_one_iv"])
-
-    pts_35_dict[1.75] = float(p7_certs["omega_0.35"]["margin_below_one_iv"])
-    pts_25_dict[1.75] = float(p7_certs["omega_0.25"]["margin_below_one_iv"])
-    for a_val in (2.02, 2.24):
-        pts_35_dict[a_val] = float(mp.mpf(str(p8_certs[f"a{a_val:.2f}_omega0.35"]["margin_below_one_str"])))
-        pts_25_dict[a_val] = float(mp.mpf(str(p8_certs[f"a{a_val:.2f}_omega0.25"]["margin_below_one_str"])))
-    for rec in p9_certs:
-        a_f = round(float(rec["a"]), 4)
-        w_f = float(rec["omega"])
-        marg_f = float(mp.mpf(str(rec["margin_below_one_str"])))
-        if abs(w_f - 0.35) < 1e-9:
-            pts_35_dict[a_f] = marg_f
-        elif abs(w_f - 0.25) < 1e-9:
-            pts_25_dict[a_f] = marg_f
-
-    a_35 = sorted(pts_35_dict.keys())
-    m_35 = [pts_35_dict[av] for av in a_35]
-    a_25 = sorted(pts_25_dict.keys())
-    m_25 = [pts_25_dict[av] for av in a_25]
-
-    bp_audit_path = LAB_ROOT / "results" / "grh_new_blueprint_audit.json"
-    bp_data = json.loads(bp_audit_path.read_text(encoding="utf-8"))
-    bridge_res = run_grh_lean_bridge_audit(LAB_ROOT, require_all_firewalls=True)
-
-    pre_res = verify_archimedean_preconditioning_stability(
-        a_values=(1.18, 1.35, 1.55, 1.75), m_values=(16, 32, 48, 64), a_arch_ref=1.18, dps=55
-    )
-    om_res = verify_intrinsic_vs_omega_zero_limit(
-        a=1.55, omegas=(0.04, 0.01, 0.002), z_vals=(0.0, 1.0, 3.0, 6.0), n_basis=32, a_arch_ref=1.18, dps=55
-    )
-    fw_pos = verify_fejer_weil_positivity_range(
-        a_values=("1.2", "1.5", "1.75", "2.5", "4.0", "6.0", "8.0", "10.0"), n_basis=16, dps=80
-    )
-    fw_exp = verify_fejer_weil_explicit_formula_agreement(
-        a=2.5, n_basis=10, num_zeros=300, dps=55
-    )
-
-    fig, axes = plt.subplots(2, 2, figsize=(14.2, 10.4))
-    fig.subplots_adjust(hspace=0.35, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.96)
-    ax_a, ax_b = axes[0, 0], axes[0, 1]
-    ax_c, ax_d = axes[1, 0], axes[1, 1]
-
-    # Panel (a): Problems 2 & 3 - Zero-RH CAP staircase through p=11 + empirical p=13 probe
+def _draw_higher_prime_staircase_panel(
+    ax_a: plt.Axes,
+    a_35: list[float],
+    m_35: list[float],
+    a_25: list[float],
+    m_25: list[float],
+    p9_certs: list[dict],
+    p9_probe: dict,
+    p9_payload: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot Zero-RH CAP staircase through p=11 (a=3.33), 14/14 Lean by decide, and p=13 probe."""
     ax_a.semilogy(a_35, m_35, "o-", color="#2563eb", linewidth=1.9, markersize=5.4, label=r"$\omega = 0.35$ Zero-RH CAP ($\mathrm{Lean\ decide}$ $a \geq 1.45$)")
     ax_a.semilogy(a_25, m_25, "s-", color="#dc2626", linewidth=1.9, markersize=5.2, label=r"$\omega = 0.25$ Zero-RH CAP ($\mathrm{Lean\ decide}$ $a \geq 1.45$)")
     ax_a.semilogy(
@@ -3085,7 +3083,7 @@ def generate_fig14_six_problems_complete_closure() -> dict:
     ax_a.set_ylim(1e-66, 2.0)
     ax_a.set_xlabel(r"Truncation radius $a$ (Zero-RH mpmath.iv + 14/14 Lean by decide)")
     ax_a.set_ylabel(r"Certified gap $1 - \|H_{\omega,a}\|_{\mathrm{iv}} > 0$")
-    ax_a.set_title(r"(a) Problems 2 & 3: Zero-RH CAP Staircase to $p=11$ ($a=3.33$)")
+    ax_a.set_title(title)
     ax_a.legend(loc="upper right", fontsize=7.0, framealpha=0.95)
     ax_a.grid(True, which="both", alpha=0.25)
 
@@ -3105,7 +3103,15 @@ def generate_fig14_six_problems_complete_closure() -> dict:
     ax_a_in.tick_params(labelsize=6.3)
     ax_a_in.grid(True, axis="y", alpha=0.22)
 
-    # Panel (b): Problems 1 & 4 - Upstream grh-lean 221-module New/ DAG & Formal Parity
+
+def _draw_upstream_blueprint_panel(
+    ax_b: plt.Axes,
+    bp_data: dict,
+    bridge_res: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot upstream grh-lean 221-module New/ DAG depth histogram and 794-module replay summary."""
     mods = bp_data["modules"]
     max_d = int(bp_data["import_dag"]["max_dag_depth"])
     depth_counts = [sum(1 for m in mods if int(m["dag_depth"]) == d) for d in range(max_d + 1)]
@@ -3115,13 +3121,21 @@ def generate_fig14_six_problems_complete_closure() -> dict:
     ax_b.set_ylim(0, max(depth_counts) + 5)
     ax_b.set_xlabel(r"Topological import DAG depth ($0 \dots 30$, acyclic)")
     ax_b.set_ylabel("Module count at depth")
-    ax_b.set_title("(b) Problems 1 & 4: Upstream grh-lean Blueprint & Same-Kernel Link")
+    ax_b.set_title(title)
     ax_b.legend(loc="upper left", fontsize=7.2, framealpha=0.95)
     ax_b.grid(True, axis="y", alpha=0.25)
 
     cones = bp_data["import_dag"]["cone_sizes"]
     rc_bp = bp_data["riemann_rev_cross_check"]
     lw_bp = bp_data["live_web_audit"]
+    replay_path = LAB_ROOT / "results" / "f1_upstream_grh_full_replay.json"
+    replay_line = ""
+    if replay_path.exists():
+        rp = json.loads(replay_path.read_text(encoding="utf-8"))
+        replay_line = (
+            f"Full {rp['upstream_grh_lean']['total_modules_compiled']}-mod replay: "
+            f"{rp['colab_runtime_hardware']['peak_mem_used_gib']:.2f} GiB peak RAM (passed={rp['passed']})\n"
+        )
     ax_b.text(
         0.97,
         0.96,
@@ -3130,7 +3144,8 @@ def generate_fig14_six_problems_complete_closure() -> dict:
         f"riemann-rev SHA-256: {rc_bp['manifest_files_checked']}/{rc_bp['manifest_files_checked']} | decls: {rc_bp['total_members_verified']}\n"
         f"New.Main cone: {cones['New.Main']} | Endgame: {cones['New.Endgame.LongForms']}\n"
         f"Local Lean: 19 mods, 297 checks, 11 firewalls (passed={bridge_res['passed']})\n"
-        "External human refereeing: pending",
+        + replay_line
+        + "External human refereeing: pending",
         transform=ax_b.transAxes,
         ha="right",
         va="top",
@@ -3139,28 +3154,26 @@ def generate_fig14_six_problems_complete_closure() -> dict:
         bbox={"boxstyle": "round,pad=0.28", "facecolor": "#f0fdf4", "edgecolor": "#86efac"},
     )
 
-    # Panel (c): Problems 5 & 6 - Archimedean M-stabilization & pure omega=0 pair
+
+def _draw_intrinsic_m_stab_panel(ax_c: plt.Axes, pre_res: dict, om_res: dict, *, title: str) -> None:
+    """Plot pure omega=0 Archimedean M-stabilization and omega -> 0+ canonical pair inset."""
     rows_155 = sorted(pre_res["by_a"]["1.55"]["rows"], key=lambda r: r["M"])
     rows_175 = sorted(pre_res["by_a"]["1.75"]["rows"], key=lambda r: r["M"])
     m_grid = [int(r["M"]) for r in rows_155]
     raw_ref_155 = rows_155[-1]["m_0_raw"]
     ren_ref_155 = rows_155[-1]["m_0_ren_ref"]
     r0_ref_155 = rows_155[-1]["R_0_int"]
-    drift_raw = [max(abs(r["m_0_raw"] - raw_ref_155) / abs(raw_ref_155), 1e-6) for r in rows_155]
-    drift_ren = [max(abs(r["m_0_ren_ref"] - ren_ref_155) / abs(ren_ref_155), 1e-6) for r in rows_155]
-    drift_r0 = [max(abs(r["R_0_int"] - r0_ref_155) / abs(r0_ref_155), 1e-6) for r in rows_155]
     r0_ref_175 = rows_175[-1]["R_0_int"]
-    drift_r0_175 = [max(abs(r["R_0_int"] - r0_ref_175) / abs(r0_ref_175), 1e-6) for r in rows_175]
 
-    ax_c.semilogy(m_grid[:-1], drift_raw[:-1], "o--", color="#dc2626", linewidth=1.8, markersize=5.5, label=r"Raw $m_0^{(M)}(1.55)$ ($1/\ln M$ drift)")
-    ax_c.semilogy(m_grid[:-1], drift_ren[:-1], "s-", color="#2563eb", linewidth=1.9, markersize=5.5, label=r"Precond $m_{0,\mathrm{ren}}(1.55)$ vs $M=64$")
-    ax_c.semilogy(m_grid[:-1], drift_r0[:-1], "^-", color="#0f766e", linewidth=1.9, markersize=5.5, label=r"Relative det $R_{0,\mathrm{int}}(1.55)$ vs $M=64$")
-    ax_c.semilogy(m_grid[:-1], drift_r0_175[:-1], "d:", color="#7c3aed", linewidth=1.7, markersize=5.2, label=r"Relative det $R_{0,\mathrm{int}}(1.75)$ vs $M=64$")
+    ax_c.semilogy(m_grid[:-1], [max(abs(r["m_0_raw"] - raw_ref_155) / abs(raw_ref_155), 1e-6) for r in rows_155[:-1]], "o--", color="#dc2626", linewidth=1.8, markersize=5.5, label=r"Raw $m_0^{(M)}(1.55)$ ($1/\ln M$ drift)")
+    ax_c.semilogy(m_grid[:-1], [max(abs(r["m_0_ren_ref"] - ren_ref_155) / abs(ren_ref_155), 1e-6) for r in rows_155[:-1]], "s-", color="#2563eb", linewidth=1.9, markersize=5.5, label=r"Precond $m_{0,\mathrm{ren}}(1.55)$ vs $M=64$")
+    ax_c.semilogy(m_grid[:-1], [max(abs(r["R_0_int"] - r0_ref_155) / abs(r0_ref_155), 1e-6) for r in rows_155[:-1]], "^-", color="#0f766e", linewidth=1.9, markersize=5.5, label=r"Relative det $R_{0,\mathrm{int}}(1.55)$ vs $M=64$")
+    ax_c.semilogy(m_grid[:-1], [max(abs(r["R_0_int"] - r0_ref_175) / abs(r0_ref_175), 1e-6) for r in rows_175[:-1]], "d:", color="#7c3aed", linewidth=1.7, markersize=5.2, label=r"Relative det $R_{0,\mathrm{int}}(1.75)$ vs $M=64$")
     ax_c.set_xticks(m_grid[:-1])
     ax_c.set_ylim(2e-3, 1.2)
     ax_c.set_xlabel(r"Log-Legendre basis truncation $M$")
     ax_c.set_ylabel(r"Relative drift vs. $M=64$")
-    ax_c.set_title(r"(c) Problems 5 & 6: Archimedean $M$-Stabilization & $\omega=0$ Pair")
+    ax_c.set_title(title)
     ax_c.legend(loc="lower left", fontsize=7.0, framealpha=0.95)
     ax_c.grid(True, which="both", alpha=0.25)
 
@@ -3170,10 +3183,8 @@ def generate_fig14_six_problems_complete_closure() -> dict:
     ax_c_in.patch.set_alpha(0.98)
     om_rows = sorted(om_res["rows"], key=lambda r: r["omega"], reverse=True)
     w_om = [r["omega"] for r in om_rows]
-    ea_om = [r["max_A_diff"] for r in om_rows]
-    eb_om = [r["max_m2B_diff"] for r in om_rows]
-    ax_c_in.loglog(w_om, ea_om, "o-", color="#2563eb", linewidth=1.4, markersize=4.0, label=r"$\Delta A_0$")
-    ax_c_in.loglog(w_om, eb_om, "s--", color="#0f766e", linewidth=1.4, markersize=4.0, label=r"$\Delta(m^2 B_0)$")
+    ax_c_in.loglog(w_om, [r["max_A_diff"] for r in om_rows], "o-", color="#2563eb", linewidth=1.4, markersize=4.0, label=r"$\Delta A_0$")
+    ax_c_in.loglog(w_om, [r["max_m2B_diff"] for r in om_rows], "s--", color="#0f766e", linewidth=1.4, markersize=4.0, label=r"$\Delta(m^2 B_0)$")
     ax_c_in.invert_xaxis()
     ax_c_in.set_xticks([0.04, 0.01, 0.002])
     ax_c_in.set_xticklabels([r"$0.04$", r"$0.01$", r"$0.002$"])
@@ -3183,27 +3194,26 @@ def generate_fig14_six_problems_complete_closure() -> dict:
     ax_c_in.tick_params(labelsize=6.3)
     ax_c_in.grid(True, which="both", alpha=0.22)
 
-    # Panel (d): Problem 6 - Direct pure omega=0 Fejer-Weil positivity W_a > 0
+
+def _draw_fejer_weil_panel(ax_d: plt.Axes, fw_pos: dict, fw_exp: dict, *, title: str) -> None:
+    """Plot direct pure omega=0 Fejer-Weil positivity W_a > 0 across a in [1.2, 10.0]."""
     rows_fw = fw_pos["rows"]
     a_fw = [r["a"] for r in rows_fw]
-    min_all_fw = [r["min_eig"] for r in rows_fw]
-    min_pp_fw = [r["min_eig_pp"] for r in rows_fw]
-    min_mm_fw = [r["min_eig_mm"] for r in rows_fw]
-    ax_d.semilogy(a_fw, min_all_fw, "o-", color="#0f172a", linewidth=2.0, markersize=5.6, label=r"$\lambda_{\min}(W_a) > 0$ overall")
-    ax_d.semilogy(a_fw, min_pp_fw, "s--", color="#2563eb", linewidth=1.6, markersize=4.8, label=r"Even sector $\lambda_{\min}(-K_{++,a})$")
-    ax_d.semilogy(a_fw, min_mm_fw, "^:", color="#0f766e", linewidth=1.6, markersize=4.8, label=r"Odd sector $\lambda_{\min}(K_{--,a})$")
+    ax_d.semilogy(a_fw, [r["min_eig"] for r in rows_fw], "o-", color="#0f172a", linewidth=2.0, markersize=5.6, label=r"$\lambda_{\min}(W_a) > 0$ overall")
+    ax_d.semilogy(a_fw, [r["min_eig_pp"] for r in rows_fw], "s--", color="#2563eb", linewidth=1.6, markersize=4.8, label=r"Even sector $\lambda_{\min}(-K_{++,a})$")
+    ax_d.semilogy(a_fw, [r["min_eig_mm"] for r in rows_fw], "^:", color="#0f766e", linewidth=1.6, markersize=4.8, label=r"Odd sector $\lambda_{\min}(K_{--,a})$")
     ax_d.set_xlim(0.8, 10.4)
     ax_d.set_ylim(2e-19, 12.0)
     ax_d.set_xlabel(r"Finite truncation horizon $a$ (pure $\omega=0$, zero $\zeta$)")
     ax_d.set_ylabel(r"Minimal eigenvalue of $W_a = -K_{++,a} \oplus K_{--,a}$")
-    ax_d.set_title(r"(d) Problem 6: Direct Pure $\omega=0$ Fejér–Weil Positivity")
+    ax_d.set_title(title)
     ax_d.legend(loc="lower left", fontsize=7.1, framealpha=0.95)
     ax_d.grid(True, which="both", alpha=0.25)
 
     ax_d.text(
         0.96,
         0.94,
-        "Part A (AST & runtime zeta-poison clean):\n"
+        "Part A (80-dps mpmath, AST & zeta-poison clean):\n"
         rf"All $a \in [1.2, 10.0]$ pos: {fw_pos['all_strictly_positive']}" + "\n"
         rf"$\min \lambda_{{\min}} \geq {fw_pos['min_eig_overall']:.2e} > 0$" + "\n"
         + "Part B Weil explicit sum (300 zeros, a=2.5):\n"
@@ -3217,19 +3227,70 @@ def generate_fig14_six_problems_complete_closure() -> dict:
         bbox={"boxstyle": "round,pad=0.25", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1"},
     )
 
-    png_path = FIG_DIR / "fig14_six_problems_complete_closure.png"
-    pdf_path = FIG_DIR / "fig14_six_problems_complete_closure.pdf"
-    fig.savefig(png_path, dpi=300)
-    fig.savefig(pdf_path)
+
+def generate_fig14_six_problems_complete_closure(
+    *,
+    bp_data: dict | None = None,
+    bridge_res: dict | None = None,
+    pre_res: dict | None = None,
+    om_res: dict | None = None,
+    fw_pos: dict | None = None,
+    fw_exp: dict | None = None,
+    fig7_summary: dict | None = None,
+    fig10_summary: dict | None = None,
+) -> dict:
+    """
+    Generate Figure 14: Synthesis of higher-prime p=11 CAP, upstream grh-lean DAG/replay,
+    pure omega=0 M-stabilization, and Fejer-Weil positivity.
+    """
+    print("[Fig 14] Gathering higher-prime CAP, upstream audit & pure omega=0 metrics ...")
+    a_35, m_35, a_25, m_25, _, _, p9_payload = _collect_cap_margins(
+        3.33, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+    p9_certs = p9_payload["certificates"]
+    p9_probe = p9_payload["empirical_p13_scaling_probe"]
+
+    if bp_data is None:
+        bp_data = json.loads((LAB_ROOT / "results" / "grh_new_blueprint_audit.json").read_text(encoding="utf-8"))
+    if bridge_res is None:
+        bridge_res = run_grh_lean_bridge_audit(LAB_ROOT, require_all_firewalls=True)
+    if pre_res is None:
+        pre_res = verify_archimedean_preconditioning_stability(
+            a_values=(1.18, 1.35, 1.55, 1.75), m_values=(16, 32, 48, 64), a_arch_ref=1.18, dps=55
+        )
+    if om_res is None:
+        om_res = verify_intrinsic_vs_omega_zero_limit(
+            a=1.55, omegas=(0.04, 0.01, 0.002), z_vals=(0.0, 1.0, 3.0, 6.0), n_basis=32, a_arch_ref=1.18, dps=55
+        )
+    if fw_pos is None:
+        fw_pos = verify_fejer_weil_positivity_range(
+            a_values=("1.2", "1.5", "1.75", "2.5", "4.0", "6.0", "8.0", "10.0"), n_basis=16, dps=80
+        )
+    if fw_exp is None:
+        fw_exp = verify_fejer_weil_explicit_formula_agreement(
+            a=2.5, n_basis=10, num_zeros=300, dps=55
+        )
+
+    fig, axes = plt.subplots(2, 2, figsize=(14.2, 10.4))
+    fig.subplots_adjust(hspace=0.35, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.96)
+    _draw_higher_prime_staircase_panel(axes[0, 0], a_35, m_35, a_25, m_25, p9_certs, p9_probe, p9_payload, title=r"(a) Zero-RH CAP Staircase to $p=11$ ($a=3.33$)")
+    _draw_upstream_blueprint_panel(axes[0, 1], bp_data, bridge_res, title="(b) Upstream grh-lean Blueprint & Same-Kernel Link")
+    _draw_intrinsic_m_stab_panel(axes[1, 0], pre_res, om_res, title=r"(c) Archimedean $M$-Stabilization & $\omega=0$ Pair")
+    _draw_fejer_weil_panel(axes[1, 1], fw_pos, fw_exp, title=r"(d) Direct Pure $\omega=0$ Fejér–Weil Positivity")
+
+    fig.savefig(FIG_DIR / "fig14_six_problems_complete_closure.png", dpi=300)
+    fig.savefig(FIG_DIR / "fig14_six_problems_complete_closure.pdf")
     plt.close(fig)
 
+    rc_bp = bp_data["riemann_rev_cross_check"]
+    lw_bp = bp_data["live_web_audit"]
     return {
         "problems2_3_higher_prime_cap": {
             "certified_count": len(p9_certs),
             "all_certified_lt_one": bool(p9_payload["all_certified_lt_one"]),
             "max_vmhwm_mib": float(p9_payload["max_vmhwm_mib"]),
-            "a3p33_w0p35_margin": float(pts_35_dict[3.33]),
-            "a3p33_w0p25_margin": float(pts_25_dict[3.33]),
+            "a3p33_w0p35_margin": float(m_35[a_35.index(3.33)]),
+            "a3p33_w0p25_margin": float(m_25[a_25.index(3.33)]),
             "empirical_p13_probe": p9_probe,
         },
         "problems1_4_upstream_and_lean": {
@@ -3256,32 +3317,186 @@ def generate_fig14_six_problems_complete_closure() -> dict:
     }
 
 
+def generate_thematic_paper_composite_figures(
+    *,
+    fig7_summary: dict | None = None,
+    fig10_summary: dict | None = None,
+) -> tuple[dict, dict, dict, dict]:
+    """
+    Generate the three thematic 4-panel composite figures for the restructured manuscript
+    (Main Figs. 4, 7, 10) plus synchronized legacy Figs. 12-14 in a single compute pass.
+    """
+    print("[Thematic Figs 4, 7, 10 + Legacy Figs 12-14] Computing shared diagnostics once ...")
+    comb_res = verify_parity_comb_second_order_expansion(a=1.75, n_basis=24)
+    sum_res = verify_post_grh_global_sum_rule_closure()
+    sato_res = verify_sato_hyperfunction_canonical_convergence(a=1.75)
+
+    bl_res = verify_boundary_layer_asymptotic_collapse()
+    bnd_res = verify_schatten_class_boundaries()
+    konig_res = verify_konig_regularized_scale_factor()
+    anom_res = verify_omega_zero_anomaly_cancellation()
+    pl_res = verify_uncoupled_plancherel_blowup()
+    csato_res = verify_coupled_sato_strip_closure()
+    csum_res = verify_coupled_sum_rule_to_lagarias()
+
+    bp_data = json.loads((LAB_ROOT / "results" / "grh_new_blueprint_audit.json").read_text(encoding="utf-8"))
+    bridge_res = run_grh_lean_bridge_audit(LAB_ROOT, require_all_firewalls=True)
+    pre_res = verify_archimedean_preconditioning_stability(
+        a_values=(1.18, 1.35, 1.55, 1.75), m_values=(16, 32, 48, 64), a_arch_ref=1.18, dps=55
+    )
+    om_res = verify_intrinsic_vs_omega_zero_limit(
+        a=1.55, omegas=(0.04, 0.01, 0.002), z_vals=(0.0, 1.0, 3.0, 6.0), n_basis=32, a_arch_ref=1.18, dps=55
+    )
+    fw_pos = verify_fejer_weil_positivity_range(
+        a_values=("1.2", "1.5", "1.75", "2.5", "4.0", "6.0", "8.0", "10.0"), n_basis=16, dps=80
+    )
+    fw_exp = verify_fejer_weil_explicit_formula_agreement(
+        a=2.5, n_basis=10, num_zeros=300, dps=55
+    )
+
+    fig12_sum = generate_fig12_prime3_comb_and_hyperfunction(
+        comb_res=comb_res, sum_res=sum_res, sato_res=sato_res,
+        fig7_summary=fig7_summary, fig10_summary=fig10_summary,
+    )
+    fig13_sum = generate_fig13_five_frontiers_closure(
+        bl_res=bl_res, bnd_res=bnd_res, konig_res=konig_res, anom_res=anom_res,
+        pl_res=pl_res, csato_res=csato_res, csum_res=csum_res, bridge_res=bridge_res,
+        fig7_summary=fig7_summary, fig10_summary=fig10_summary,
+    )
+    fig14_sum = generate_fig14_six_problems_complete_closure(
+        bp_data=bp_data, bridge_res=bridge_res, pre_res=pre_res, om_res=om_res,
+        fw_pos=fw_pos, fw_exp=fw_exp, fig7_summary=fig7_summary, fig10_summary=fig10_summary,
+    )
+
+    a175_35, m175_35, a175_25, m175_25, k6_certs, p8_payload, p9_payload = _collect_cap_margins(
+        1.75, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+    a224_35, m224_35, a224_25, m224_25, _, _, _ = _collect_cap_margins(
+        2.24, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+    a333_35, m333_35, a333_25, m333_25, _, _, _ = _collect_cap_margins(
+        3.33, fig7_summary=fig7_summary, fig10_summary=fig10_summary
+    )
+
+    # Theme Main Fig 4: Suzuki singular regimes & pure omega = 0 reconstruction
+    fig4, axes4 = plt.subplots(2, 2, figsize=(14.0, 10.2))
+    fig4.subplots_adjust(hspace=0.34, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.96)
+    _draw_boundary_layer_panel(axes4[0, 0], bl_res, title=r"(a) Exact $a \to 1^+$ Boundary-Layer Collapse")
+    _draw_schatten_konig_panel(axes4[0, 1], bnd_res, konig_res, anom_res, title=r"(b) Schatten–König Scaling & $\omega \to 0^+$ Anomaly Cancellation")
+    _draw_intrinsic_m_stab_panel(axes4[1, 0], pre_res, om_res, title=r"(c) Pure $\omega=0$ Archimedean $M$-Stabilization & Canonical Pair")
+    _draw_fejer_weil_panel(axes4[1, 1], fw_pos, fw_exp, title=r"(d) Direct Pure $\omega=0$ Fejér–Weil Positivity ($80$-dps $\mathrm{mpmath}$)")
+    fig4.savefig(FIG_DIR / "fig4_suzuki_singular_regimes_and_omega_zero.png", dpi=300)
+    fig4.savefig(FIG_DIR / "fig4_suzuki_singular_regimes_and_omega_zero.pdf")
+    plt.close(fig4)
+
+    # Theme Main Fig 7: Higher-prime Zero-RH CAPs (p=3..11) & fixed-a parity comb
+    fig7, axes7 = plt.subplots(2, 2, figsize=(14.0, 10.2))
+    fig7.subplots_adjust(hspace=0.34, wspace=0.28, top=0.94, bottom=0.07, left=0.07, right=0.96)
+    _draw_k6_prime3_cap_panel(axes7[0, 0], a175_35, m175_35, a175_25, m175_25, k6_certs, title=r"(a) Zero-RH $K=6$ Arrow–Schur CAP Across $a = \sqrt{3}$ ($p=3$)")
+    _draw_prime5_cap_panel(axes7[0, 1], a224_35, m224_35, a224_25, m224_25, p8_payload["certificates"], title=r"(b) Sub-Binary64 Global-Poly Cholesky CAP Past $n=4$ & $p=5$")
+    _draw_higher_prime_staircase_panel(
+        axes7[1, 0], a333_35, m333_35, a333_25, m333_25,
+        p9_payload["certificates"], p9_payload["empirical_p13_scaling_probe"], p9_payload,
+        title=r"(c) Zero-RH CAP Staircase to $p=11$ ($a=3.33$, 14/14 Lean $\mathrm{decide}$)",
+    )
+    _draw_parity_comb_panel(axes7[1, 1], comb_res, title=r"(d) Fixed-$a$ Parity Comb $H_{\omega,a} = R_L + 2\omega K_1 + O(\omega^2)$")
+    fig7.savefig(FIG_DIR / "fig7_higher_prime_cap_and_in_kernel_decide.png", dpi=300)
+    fig7.savefig(FIG_DIR / "fig7_higher_prime_cap_and_in_kernel_decide.pdf")
+    plt.close(fig7)
+
+    # Theme Main Fig 10: Conditional asymptotics, coupled double limits & grh-lean audit
+    fig10, axes10 = plt.subplots(2, 2, figsize=(14.6, 10.4))
+    fig10.subplots_adjust(hspace=0.35, wspace=0.38, top=0.94, bottom=0.07, left=0.07, right=0.96)
+    _draw_sum_rule_panel(axes10[0, 0], sum_res, title=r"(a) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
+    _draw_sato_hyperfunction_panel(axes10[0, 1], sato_res, title=r"(b) Conditional $\omega \to 0^+$ Sato Hyperfunction Limit")
+    _draw_coupled_double_limit_panel(axes10[1, 0], pl_res, csato_res, csum_res, bridge_res, title=r"(c) Coupled Double Limit $\omega(a)=c/\ln a$ vs. Uncoupled Blowup")
+    _draw_upstream_blueprint_panel(axes10[1, 1], bp_data, bridge_res, title="(d) Upstream grh-lean 221-Mod Blueprint & 794-Mod Full Replay")
+    fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.png", dpi=300)
+    fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.pdf")
+    plt.close(fig10)
+
+    thematic_sum = {
+        "theme_fig4": "fig4_suzuki_singular_regimes_and_omega_zero.pdf",
+        "theme_fig7": "fig7_higher_prime_cap_and_in_kernel_decide.pdf",
+        "theme_fig10": "fig10_conditional_asymptotics_and_grh_audit.pdf",
+    }
+    return fig12_sum, fig13_sum, fig14_sum, thematic_sum
+
+
+def _sync_paper_figure_dirs() -> None:
+    """Copy active thematic main figures and supplementary figures into paper/figures/."""
+    main_map = {
+        "fig6_chiral_dirichlet_gue_spectrum.pdf": "fig1_chiral_dirichlet_gue_spectrum.pdf",
+        "fig4_suzuki_canonical_hamiltonian.pdf": "fig2_suzuki_canonical_hamiltonian.pdf",
+        "fig5_omega_zero_von_mangoldt_emergence.pdf": "fig3_omega_zero_von_mangoldt_emergence.pdf",
+        "fig4_suzuki_singular_regimes_and_omega_zero.pdf": "fig4_suzuki_singular_regimes_and_omega_zero.pdf",
+        "fig7_unconditional_reverse_positivity.pdf": "fig5_unconditional_reverse_positivity.pdf",
+        "fig10_route2_multichannel_seesaw.pdf": "fig6_multichannel_seesaw_and_barrier.pdf",
+        "fig7_higher_prime_cap_and_in_kernel_decide.pdf": "fig7_higher_prime_cap_and_in_kernel_decide.pdf",
+        "fig9_local_nogo_and_emergence_triad.pdf": "fig8_local_nogo_and_emergence_triad.pdf",
+        "fig11_post_grh_infinite_horizon.pdf": "fig9_conditional_infinite_horizon.pdf",
+        "fig10_conditional_asymptotics_and_grh_audit.pdf": "fig10_conditional_asymptotics_and_grh_audit.pdf",
+    }
+    supp_map = {
+        "fig1_euler_halfplane_resolvent_spectrum.pdf": "figS1_euler_halfplane_resolvent_spectrum.pdf",
+        "fig2_debranges_phase_and_berry_keating.pdf": "figS2_debranges_phase_and_berry_keating.pdf",
+        "fig3_prime_periodic_orbits_trace.pdf": "figS3_prime_periodic_orbits_trace.pdf",
+        "fig8_prime_free_emergence_and_conrey_li.pdf": "figS4_prime_free_emergence_and_conrey_li.pdf",
+    }
+    obsolete_main = (
+        "fig4_unconditional_reverse_positivity.pdf",
+        "fig5_local_nogo_and_emergence_triad.pdf",
+        "fig6_route2_multichannel_seesaw.pdf",
+        "fig7_post_grh_infinite_horizon.pdf",
+        "fig8_prime3_comb_and_hyperfunction.pdf",
+        "fig9_five_frontiers_closure.pdf",
+        "fig10_six_problems_complete_closure.pdf",
+    )
+    for old_name in obsolete_main:
+        old_p = PAPER_MAIN_FIG_DIR / old_name
+        if old_p.exists() and old_name not in main_map.values():
+            old_p.unlink()
+    for src_name, dst_name in main_map.items():
+        src_p = FIG_DIR / src_name
+        if src_p.exists():
+            shutil.copy2(src_p, PAPER_MAIN_FIG_DIR / dst_name)
+    for src_name, dst_name in supp_map.items():
+        src_p = FIG_DIR / src_name
+        if src_p.exists():
+            shutil.copy2(src_p, PAPER_SUPP_FIG_DIR / dst_name)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate Hilbert-Polya publication figures.")
     parser.add_argument(
         "--only-fig10",
         action="store_true",
-        help="Generate only Figure 10 (Route 2 multi-channel seesaw) and merge into benchmark_summary.json.",
+        help="Generate only Figure 10 (multichannel seesaw) and merge into benchmark_summary.json.",
     )
     parser.add_argument(
         "--only-fig11",
         action="store_true",
-        help="Generate only Figure 11 (Direction A post-GRH infinite horizon) and merge into benchmark_summary.json.",
+        help="Generate only Figure 11 (conditional infinite horizon) and merge into benchmark_summary.json.",
     )
     parser.add_argument(
         "--only-fig12",
         action="store_true",
-        help="Generate only Figure 12 (Prime-3 K=6 CAP, parity comb O(omega^2), sum rule & Sato limit) and merge into benchmark_summary.json.",
+        help="Generate only Figure 12 (Prime-3 K=6 CAP, parity comb, sum rule & Sato limit).",
     )
     parser.add_argument(
         "--only-fig13",
         action="store_true",
-        help="Generate only Figure 13 (Problems 1-5 five-frontiers closure -> paper main fig9) and merge into benchmark_summary.json.",
+        help="Generate only Figure 13 and merge into benchmark_summary.json.",
     )
     parser.add_argument(
         "--only-fig14",
         action="store_true",
-        help="Generate only Figure 14 (Problems 1-6 complete closure -> paper main fig10) and merge into benchmark_summary.json.",
+        help="Generate only Figure 14 and merge into benchmark_summary.json.",
+    )
+    parser.add_argument(
+        "--refresh-dephased",
+        action="store_true",
+        help="Regenerate updated de-phased Figs. 4-10 & S4, thematic composite figures, and sync paper/figures/.",
     )
     args = parser.parse_args()
 
@@ -3292,77 +3507,78 @@ def main() -> None:
 
     if args.only_fig10:
         fig10_summary = generate_fig10_route2_multichannel_seesaw()
-        if SUMMARY_JSON.exists():
-            summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        else:
-            summary = {}
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
         summary["fig10_route2_multichannel_seesaw"] = fig10_summary
         SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         shutil.copy2(
             FIG_DIR / "fig10_route2_multichannel_seesaw.pdf",
-            PAPER_MAIN_FIG_DIR / "fig6_route2_multichannel_seesaw.pdf",
+            PAPER_MAIN_FIG_DIR / "fig6_multichannel_seesaw_and_barrier.pdf",
         )
         print(f"\nFigure 10, paper main fig6 PDF, and {SUMMARY_JSON} updated successfully!")
         return
 
     if args.only_fig11:
         fig11_summary = generate_fig11_post_grh_infinite_horizon()
-        if SUMMARY_JSON.exists():
-            summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        else:
-            summary = {}
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
         summary["fig11_post_grh_infinite_horizon"] = fig11_summary
         SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         shutil.copy2(
             FIG_DIR / "fig11_post_grh_infinite_horizon.pdf",
-            PAPER_MAIN_FIG_DIR / "fig7_post_grh_infinite_horizon.pdf",
+            PAPER_MAIN_FIG_DIR / "fig9_conditional_infinite_horizon.pdf",
         )
-        print(f"\nFigure 11, paper main fig7 PDF, and {SUMMARY_JSON} updated successfully!")
+        print(f"\nFigure 11, paper main fig9 PDF, and {SUMMARY_JSON} updated successfully!")
         return
 
     if args.only_fig12:
         fig12_summary = generate_fig12_prime3_comb_and_hyperfunction()
-        if SUMMARY_JSON.exists():
-            summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        else:
-            summary = {}
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
         summary["fig12_prime3_comb_and_hyperfunction"] = fig12_summary
         SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-        shutil.copy2(
-            FIG_DIR / "fig12_prime3_comb_and_hyperfunction.pdf",
-            PAPER_MAIN_FIG_DIR / "fig8_prime3_comb_and_hyperfunction.pdf",
-        )
-        print(f"\nFigure 12, paper main fig8 PDF, and {SUMMARY_JSON} updated successfully!")
+        print(f"\nFigure 12 and {SUMMARY_JSON} updated successfully!")
         return
 
     if args.only_fig13:
         fig13_summary = generate_fig13_five_frontiers_closure()
-        if SUMMARY_JSON.exists():
-            summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        else:
-            summary = {}
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
         summary["fig13_five_frontiers_closure"] = fig13_summary
         SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-        shutil.copy2(
-            FIG_DIR / "fig13_five_frontiers_closure.pdf",
-            PAPER_MAIN_FIG_DIR / "fig9_five_frontiers_closure.pdf",
-        )
-        print(f"\nFigure 13, paper main fig9 PDF, and {SUMMARY_JSON} updated successfully!")
+        print(f"\nFigure 13 and {SUMMARY_JSON} updated successfully!")
         return
 
     if args.only_fig14:
         fig14_summary = generate_fig14_six_problems_complete_closure()
-        if SUMMARY_JSON.exists():
-            summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
-        else:
-            summary = {}
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
         summary["fig14_six_problems_complete_closure"] = fig14_summary
         SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-        shutil.copy2(
-            FIG_DIR / "fig14_six_problems_complete_closure.pdf",
-            PAPER_MAIN_FIG_DIR / "fig10_six_problems_complete_closure.pdf",
+        print(f"\nFigure 14 and {SUMMARY_JSON} updated successfully!")
+        return
+
+    if args.refresh_dephased:
+        fig7_summary, battle3_summary = generate_fig7_unconditional_reverse_positivity()
+        fig8_summary = generate_fig8_prime_free_emergence_and_conrey_li()
+        fig9_summary = generate_fig9_local_nogo_and_emergence_triad()
+        fig10_summary = generate_fig10_route2_multichannel_seesaw()
+        fig11_summary = generate_fig11_post_grh_infinite_horizon()
+        fig12_summary, fig13_summary, fig14_summary, thematic_summary = generate_thematic_paper_composite_figures(
+            fig7_summary=fig7_summary,
+            fig10_summary=fig10_summary,
         )
-        print(f"\nFigure 14, paper main fig10 PDF, and {SUMMARY_JSON} updated successfully!")
+        summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
+        summary.update({
+            "fig7_unconditional_reverse_positivity": fig7_summary,
+            "fig8_prime_free_emergence_and_conrey_li": fig8_summary,
+            "fig9_local_nogo_and_emergence_triad": fig9_summary,
+            "fig10_route2_multichannel_seesaw": fig10_summary,
+            "fig11_post_grh_infinite_horizon": fig11_summary,
+            "fig12_prime3_comb_and_hyperfunction": fig12_summary,
+            "fig13_five_frontiers_closure": fig13_summary,
+            "fig14_six_problems_complete_closure": fig14_summary,
+            "battle3_open_frontier": battle3_summary,
+            "thematic_paper_figures": thematic_summary,
+        })
+        SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        _sync_paper_figure_dirs()
+        print(f"\nRefreshed de-phased thematic paper figures and {SUMMARY_JSON} successfully!")
         return
 
     fig7_summary, battle3_summary = generate_fig7_unconditional_reverse_positivity()
@@ -3370,9 +3586,10 @@ def main() -> None:
     fig9_summary = generate_fig9_local_nogo_and_emergence_triad()
     fig10_summary = generate_fig10_route2_multichannel_seesaw()
     fig11_summary = generate_fig11_post_grh_infinite_horizon()
-    fig12_summary = generate_fig12_prime3_comb_and_hyperfunction()
-    fig13_summary = generate_fig13_five_frontiers_closure()
-    fig14_summary = generate_fig14_six_problems_complete_closure()
+    fig12_summary, fig13_summary, fig14_summary, thematic_summary = generate_thematic_paper_composite_figures(
+        fig7_summary=fig7_summary,
+        fig10_summary=fig10_summary,
+    )
     summary = {
         "fig1_resolvent": generate_fig1_resolvent_spectrum(),
         "fig2_phase_berry_keating": generate_fig2_phase_and_berry_keating(),
@@ -3389,33 +3606,12 @@ def main() -> None:
         "fig13_five_frontiers_closure": fig13_summary,
         "fig14_six_problems_complete_closure": fig14_summary,
         "battle3_open_frontier": battle3_summary,
+        "thematic_paper_figures": thematic_summary,
     }
     SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    _sync_paper_figure_dirs()
 
-    main_map = {
-        "fig6_chiral_dirichlet_gue_spectrum.pdf": "fig1_chiral_dirichlet_gue_spectrum.pdf",
-        "fig4_suzuki_canonical_hamiltonian.pdf": "fig2_suzuki_canonical_hamiltonian.pdf",
-        "fig5_omega_zero_von_mangoldt_emergence.pdf": "fig3_omega_zero_von_mangoldt_emergence.pdf",
-        "fig7_unconditional_reverse_positivity.pdf": "fig4_unconditional_reverse_positivity.pdf",
-        "fig9_local_nogo_and_emergence_triad.pdf": "fig5_local_nogo_and_emergence_triad.pdf",
-        "fig10_route2_multichannel_seesaw.pdf": "fig6_route2_multichannel_seesaw.pdf",
-        "fig11_post_grh_infinite_horizon.pdf": "fig7_post_grh_infinite_horizon.pdf",
-        "fig12_prime3_comb_and_hyperfunction.pdf": "fig8_prime3_comb_and_hyperfunction.pdf",
-        "fig13_five_frontiers_closure.pdf": "fig9_five_frontiers_closure.pdf",
-        "fig14_six_problems_complete_closure.pdf": "fig10_six_problems_complete_closure.pdf",
-    }
-    supp_map = {
-        "fig1_euler_halfplane_resolvent_spectrum.pdf": "figS1_euler_halfplane_resolvent_spectrum.pdf",
-        "fig2_debranges_phase_and_berry_keating.pdf": "figS2_debranges_phase_and_berry_keating.pdf",
-        "fig3_prime_periodic_orbits_trace.pdf": "figS3_prime_periodic_orbits_trace.pdf",
-        "fig8_prime_free_emergence_and_conrey_li.pdf": "figS4_prime_free_emergence_and_conrey_li.pdf",
-    }
-    for src_name, dst_name in main_map.items():
-        shutil.copy2(FIG_DIR / src_name, PAPER_MAIN_FIG_DIR / dst_name)
-    for src_name, dst_name in supp_map.items():
-        shutil.copy2(FIG_DIR / src_name, PAPER_SUPP_FIG_DIR / dst_name)
-
-    print(f"\nAll 11 figures, paper PDFs, and {SUMMARY_JSON} generated successfully!")
+    print(f"\nAll figures, paper PDFs, and {SUMMARY_JSON} generated successfully!")
 
 
 if __name__ == "__main__":
