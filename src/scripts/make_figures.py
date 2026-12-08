@@ -3118,7 +3118,7 @@ def _draw_upstream_blueprint_panel(
     depths = np.arange(max_d + 1)
     ax_b.bar(depths, depth_counts, color="#0f766e", alpha=0.85, width=0.78, label="grh-compact New/ + Root (221 modules)")
     ax_b.set_xlim(-0.8, max_d + 0.8)
-    ax_b.set_ylim(0, max(depth_counts) + 5)
+    ax_b.set_ylim(0, max(depth_counts) + 7)
     ax_b.set_xlabel(r"Topological import DAG depth ($0 \dots 30$, acyclic)")
     ax_b.set_ylabel("Module count at depth")
     ax_b.set_title(title)
@@ -3149,7 +3149,7 @@ def _draw_upstream_blueprint_panel(
         transform=ax_b.transAxes,
         ha="right",
         va="top",
-        fontsize=6.8,
+        fontsize=7.3,
         color="#0f172a",
         bbox={"boxstyle": "round,pad=0.28", "facecolor": "#f0fdf4", "edgecolor": "#86efac"},
     )
@@ -3498,6 +3498,11 @@ def main() -> None:
         action="store_true",
         help="Regenerate updated de-phased Figs. 4-10 & S4, thematic composite figures, and sync paper/figures/.",
     )
+    parser.add_argument(
+        "--only-theme-fig10",
+        action="store_true",
+        help="Regenerate only Thematic Fig. 10 (conditional asymptotics & grh-lean audit) and sync to paper/figures/main/.",
+    )
     args = parser.parse_args()
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -3551,6 +3556,31 @@ def main() -> None:
         summary["fig14_six_problems_complete_closure"] = fig14_summary
         SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(f"\nFigure 14 and {SUMMARY_JSON} updated successfully!")
+        return
+
+    if args.only_theme_fig10:
+        sum_res = verify_post_grh_global_sum_rule_closure()
+        sato_res = verify_sato_hyperfunction_canonical_convergence(a=1.75)
+        pl_res = verify_uncoupled_plancherel_blowup()
+        csato_res = verify_coupled_sato_strip_closure()
+        csum_res = verify_coupled_sum_rule_to_lagarias()
+        bp_data = json.loads((LAB_ROOT / "results" / "grh_new_blueprint_audit.json").read_text(encoding="utf-8"))
+        bridge_res = run_grh_lean_bridge_audit(LAB_ROOT, require_all_firewalls=True)
+
+        fig10, axes10 = plt.subplots(2, 2, figsize=(14.6, 10.4))
+        fig10.subplots_adjust(hspace=0.35, wspace=0.38, top=0.94, bottom=0.07, left=0.07, right=0.96)
+        _draw_sum_rule_panel(axes10[0, 0], sum_res, title=r"(a) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
+        _draw_sato_hyperfunction_panel(axes10[0, 1], sato_res, title=r"(b) Conditional $\omega \to 0^+$ Sato Hyperfunction Limit")
+        _draw_coupled_double_limit_panel(axes10[1, 0], pl_res, csato_res, csum_res, bridge_res, title=r"(c) Coupled Double Limit $\omega(a)=c/\ln a$ vs. Uncoupled Blowup")
+        _draw_upstream_blueprint_panel(axes10[1, 1], bp_data, bridge_res, title="(d) Upstream grh-lean 221-Mod Blueprint & 794-Mod Full Replay")
+        fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.png", dpi=300)
+        fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.pdf")
+        plt.close(fig10)
+        shutil.copy2(
+            FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.pdf",
+            PAPER_MAIN_FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.pdf",
+        )
+        print("\nRegenerated Thematic Fig. 10 and synced paper/figures/main/fig10_conditional_asymptotics_and_grh_audit.pdf successfully!")
         return
 
     if args.refresh_dephased:
