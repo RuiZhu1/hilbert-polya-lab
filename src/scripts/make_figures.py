@@ -3143,7 +3143,7 @@ def _draw_upstream_blueprint_panel(
         f"Tree: {bp_data['upstream_repo']['git_tree_modules_total']} mods (221 New+Root scanned, 0 bypass)\n"
         f"riemann-rev SHA-256: {rc_bp['manifest_files_checked']}/{rc_bp['manifest_files_checked']} | decls: {rc_bp['total_members_verified']}\n"
         f"New.Main cone: {cones['New.Main']} | Endgame: {cones['New.Endgame.LongForms']}\n"
-        f"Local Lean: 19 mods, 297 checks, 11 firewalls (passed={bridge_res['passed']})\n"
+        f"Local Lean: 19 mods, 300 checks, 11 firewalls (passed={bridge_res['passed']})\n"
         + replay_line
         + "External human refereeing: pending",
         transform=ax_b.transAxes,
@@ -3302,7 +3302,7 @@ def generate_fig14_six_problems_complete_closure(
             "live_site_commit": lw_bp["live_site_commit"],
             "bridge_passed": bridge_res["passed"],
             "local_lean_modules": 19,
-            "local_lean_axiom_checks": 297,
+            "local_lean_axiom_checks": 300,
         },
         "problems5_6_intrinsic_omega_zero": {
             "precond_r0_48_64_diff_a155": pre_res["by_a"]["1.55"]["r0_48_64_rel_diff"],
@@ -3551,8 +3551,11 @@ def main() -> None:
         return
 
     if args.only_fig14:
-        fig14_summary = generate_fig14_six_problems_complete_closure()
         summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8")) if SUMMARY_JSON.exists() else {}
+        fig14_summary = generate_fig14_six_problems_complete_closure(
+            fig7_summary=summary.get("fig7_unconditional_reverse_positivity"),
+            fig10_summary=summary.get("fig10_route2_multichannel_seesaw"),
+        )
         summary["fig14_six_problems_complete_closure"] = fig14_summary
         SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(f"\nFigure 14 and {SUMMARY_JSON} updated successfully!")

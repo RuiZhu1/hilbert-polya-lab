@@ -27,7 +27,7 @@ Verifies all six Hilbert-Polya / grh-lean frontier deliverables:
      poisoned), Archimedean-preconditioned `M`-stabilized `R_{0,int}(a)` and `m_{0,ren}(a)`, pure
      `omega=0` canonical pair `(A_{0,int}, m^2 B_{0,int})`, and direct Fejer-Weil `W_a > 0`.
   7. Full 19-Module `AxiomCheck.lean`: Verifies all 19 non-audit Lean 4 modules are imported,
-     297 declarations checked, and zero bypasses (`sorry`/`native_decide`/`axiom`/`opaque`).
+     300 declarations checked, and zero bypasses (`sorry`/`native_decide`/`axiom`/`opaque`).
 """
 
 from __future__ import annotations
@@ -458,7 +458,7 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
             self.assertIn(f"import HilbertPolya.{mod}", axiom_text)
 
         axiom_prints = re.findall(r"^#print axioms HilbertPolya\.", axiom_text, re.M)
-        self.assertEqual(len(axiom_prints), 297)
+        self.assertEqual(len(axiom_prints), 300)
 
         for p in all_lean_files:
             hits = scan_bypass_keywords(p.read_text(encoding="utf-8"))

@@ -26,7 +26,7 @@ via --min-mem-gib matching grh-compact README build specs):
   1. Full sparse-unhide of `sources/grh-lean` (all 794 grh-compact/src modules).
   2. `lake exe cache get && lake build New.Main && lake build Main` in `sources/grh-lean/grh-compact`.
   3. Direct `import New.Main` + `#print axioms` verification, plus `scripts/PrintAxioms.lean`.
-  4. Local `HilbertPolya.AxiomCheck` (297 decls) + cross-package
+  4. Local `HilbertPolya.AxiomCheck` (300 decls) + cross-package
      `import New.Main` + `import HilbertPolya.UpstreamDirectLink` discharge check.
   5. Read-only `src/core/grh_lean_bridge_audit.py` confirmation.
 
@@ -169,7 +169,7 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
     "$LAKE_BIN" build Statements
     "$LAKE_BIN" build HilbertPolya.UpstreamDirectLink
     "$LAKE_BIN" build HilbertPolya.AxiomCheck
-    "$LAKE_BIN" env lean HilbertPolya/AxiomCheck.lean  (verifies all 297 local checks)
+    "$LAKE_BIN" env lean HilbertPolya/AxiomCheck.lean  (verifies all 300 local checks)
     verify combined import New.Main + HilbertPolya.UpstreamDirectLink discharging
       HilbertPolya.UpstreamDirectLink.upstream_direct_grh_implies_hilbert_polya_suite New.grh
   Step 5 [read-only contract audit]:
@@ -284,7 +284,7 @@ echo "[4/5] Building local Statements + HilbertPolya.UpstreamDirectLink + AxiomC
 LOCAL_AXIOM_OUT="$(
   cd "$LOCAL_LEAN" && "$LAKE_BIN" env lean HilbertPolya/AxiomCheck.lean
 )"
-check_axioms_output "local HilbertPolya/AxiomCheck.lean" 297 "$LOCAL_AXIOM_OUT"
+check_axioms_output "local HilbertPolya/AxiomCheck.lean" 300 "$LOCAL_AXIOM_OUT"
 
 UPSTREAM_LEAN_PATH="$(cd "$UPSTREAM_COMPACT" && "$LAKE_BIN" env printenv LEAN_PATH)"
 TMP_CROSS="$TMP_DIR/CrossUpstreamLinkCheck.lean"

@@ -2948,7 +2948,7 @@
       "live_site_commit": "b44615a",
       "bridge_passed": true,
       "local_lean_modules": 19,
-      "local_lean_axiom_checks": 297
+      "local_lean_axiom_checks": 300
     },
     "problems5_6_intrinsic_omega_zero": {
       "precond_r0_48_64_diff_a155": 0.024595875675580636,

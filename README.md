@@ -1,7 +1,7 @@
 # Hilbert–Pólya Lab (`hilbert-polya-lab`)
 
 **Chiral Dirichlet Resolvents, Singular $\omega \to 0^+$ Renormalization, Unconditional Global-Polynomial & Pure In-Kernel Lean 4 `by decide` CAPs Past $p = 11$, 221-Module `grh-lean` Same-Kernel Blueprint, Infinite-Dimensional de Branges Foundations, and Pure $\omega = 0$ Intrinsic Canonical Systems**  
-*Paired Arbitrary-Precision Spectral / Interval Algorithms (`mpmath`, `mpmath.iv`) and Zero-`sorry` Lean 4 (`v4.35.0`) Formal Verification (297 Axiom-Checked Declarations across 19 Modules)*
+*Paired Arbitrary-Precision Spectral / Interval Algorithms (`mpmath`, `mpmath.iv`) and Zero-`sorry` Lean 4 (`v4.35.0`) Formal Verification (300 Axiom-Checked Declarations across 19 Modules)*
 
 ---
 
@@ -65,9 +65,9 @@ hilbert-polya-lab/
 │       ├── test_phase6_post_grh_infinite_horizon.py     # 6 tests: GlobalInfiniteHorizon axioms, streaming Galerkin, tail leakage & a->12 horizon
 │       ├── test_phase7_prime3_comb_and_hyperfunction.py # 6 tests: Prime-3 K=6 CAP (a=1.75), ParityCombExpansion O(w^2), sum rule & Sato limit
 │       ├── test_phase8_five_frontiers_closure.py        # 5 tests: Phase 8 closure across Problems 1-5 (prime5 CAP, BL, GRHBridge, Konig, DoubleLimit)
-│       └── test_phase9_six_problems_complete.py         # 7 tests: Phase 9 closure across Frontiers 1-6 + full 19-module / 297-check AxiomCheck audit
+│       └── test_phase9_six_problems_complete.py         # 7 tests: Phase 9 closure across Frontiers 1-6 + full 19-module / 300-check AxiomCheck audit
 │
-├── lean/                                                # [FORMAL ARTIFACT] Standalone Lean 4 v4.35.0 Proofs (297 checks, 19 modules, 0 sorry)
+├── lean/                                                # [FORMAL ARTIFACT] Standalone Lean 4 v4.35.0 Proofs (300 checks, 19 modules, 0 sorry)
 │   ├── lean-toolchain / lakefile.toml / lake-manifest.json
 │   └── HilbertPolya/
 │       ├── HermiteBiehlerPositivity.lean                # Thm. II.1: Chiral resolvent rank-1 decomposition, Hermiticity & HB/Cauchy PSD
@@ -75,7 +75,7 @@ hilbert-polya-lab/
 │       ├── ReversePositivity.lean                       # Sec. IV.A (RH-free firewall): 15 reverse contraction/Cayley/HB/NBB theorems
 │       ├── LocalNoGo.lean                               # Sec. V (RH-free firewall): 15 Weyl no-go, Bellissard isometry/deficiency & seesaw thms
 │       ├── SeesawReduction.lean                         # Sec. VI (RH-free firewall): 18 orthogonal & Arrow-Schur seesaw, K_min(a)->inf thms
-│       ├── ParityCombExpansion.lean                     # Sec. III.B (RH-free firewall): 11 fixed-a parity comb H_{w,a}=R_L+2wK_1+O(w^2) thms
+│       ├── ParityCombExpansion.lean                     # Sec. III.B (RH-free firewall): 14 fixed-a parity comb (SOT/H^1 quad-form + Calkin op-norm obstruction) thms
 │       ├── GlobalInfiniteHorizon.lean                   # Sec. VII (Post-GRH bridge): 14 theorems closing forall w>0, forall a>0, ||H|| < 1
 │       ├── PostGRHSumRuleAndHyperfunction.lean          # Sec. VII (Post-GRH bridge): 10 sum-rule B_a'(0)->0 & w->0+ Sato hyperfunction thms
 │       ├── Prime5GlobalPolySeesaw.lean                  # Sec. VIII.A (RH-free firewall): 13 Gram-transfer & sub-ULP Cholesky Arrow-Schur thms
@@ -89,7 +89,7 @@ hilbert-polya-lab/
 │       ├── DeBrangesCanonicalFoundation.lean            # Sec. IX.D (RH-free firewall): 23 infinite-dim Krein-de Branges ODE & ell^p Fredholm det theorems
 │       ├── IntrinsicOmegaZeroSystem.lean                # Sec. IX.E (RH-free firewall): 17 pure omega=0 comb, Archimedean precond & Fejer-Weil theorems
 │       ├── Statements.lean                              # Post-GRH contract boundary definitions
-│       └── AxiomCheck.lean                              # Kernel #print axioms verification (297 decls across 19 modules: [propext, Classical.choice, Quot.sound])
+│       └── AxiomCheck.lean                              # Kernel #print axioms verification (300 decls across 19 modules: [propext, Classical.choice, Quot.sound])
 │
 ├── docs/                                                # Detailed Mathematical-Physics Derivation Notes
 │   ├── manuscript_notes/
@@ -143,7 +143,7 @@ hilbert-polya-lab/
    - Contrasts smooth Abel-inverted Wu–Sprung 1D Schrödinger spectra (zero prime peaks, $\sim 2500\times$ suppressed at $\ln 2$) against $d\approx 1.43\text{–}1.50$ fractal inverse potentials and BBM/Bellissard Laguerre diagnostics ($\kappa(S_N) \to 1.30\times 10^5$, $\int_0^R |\psi_{1/2+i\gamma_1}|^2\,dx \sim R^2$), synthesizing the structural emergence criterion across all five architectures: `(1) Continuous xp dilation + (2) Discrete Z lattice + (3) Multi-channel positive seesaw`.
 5. **Conditional Global Infinite-Horizon Closure, Coupled Double Limits & Upstream `grh-lean` Bridge (`Sec. VI`, `Figs. 9–10`, `GlobalInfiniteHorizon.lean`, `PostGRHSumRuleAndHyperfunction.lean`, `CoupledDoubleLimitClosure.lean`, `GRHLeanBridge.lean`, `UpstreamDirectLink.lean`, `AlpogeEndgameBlueprint.lean`):**
    - Bridges `Statements.RiemannZetaZerosOnLine` inside isolated conditional modules (`14 + 10 + 20 = 44` zero-`sorry` theorems, leaving all 11 Zero-RH firewall modules untouched) to prove $|\Theta_\omega(z)| < 1$, Paley–Wiener tail leakage, global strict contraction $\|H_{\omega,a}\|_{L^2(0,a)} < 1$ for **all** $\omega > 0$ and **all** $a \in (0, +\infty)$, global sum-rule closure $\lim_{a\to+\infty} B_a'(0) = 0$ (ODE error $\leq 9.01\times 10^{-5}$), $\omega \to 0^+$ Sato hyperfunction convergence of $(A_{\mathrm{norm}}, m_\omega^2 B_{\mathrm{norm}})$, and coupled $\omega(a) = c(\ln a)^{-\alpha}$ closure on off-axis Sato strips ($\max$ err $\to 0.3278$ at $a=24$) and sum rules ($\to 2.03\times 10^{-6}$) contrasted against uncoupled $1/\omega$ Plancherel blowup (slope $-0.986$).
-   - Proves bidirectional equivalence with Mathlib `RiemannHypothesis` (`GRHLeanBridge.lean`, `16` theorems), verifies all `221` checked-out `New/` + Root modules of `grh-compact` (`794` total, DAG depth `30`, `2,622` decls, `0` bypasses, `3,456/3,456` `riemann-rev` SHA-256 parity; live Edition `40`, human refereeing pending) alongside `AlpogeEndgameBlueprint.lean` (`13` checks), mounts `Statements.lean` read-only via `UpstreamDirectLink.lean` (`11` theorems, `4/4` `rfl`, `5/5` `Main.lean` signatures), and archives the completed 794-module (`9,841`-job) + 19-module (`297`-check) full cross-package replay (`results/f1_upstream_grh_full_replay.json`, `41.48 GiB` peak RAM on `50.99 GiB` AMD EPYC 7B12, discharging `full_riemannHypothesis_from_upstream` and `full_hilbert_polya_suite_from_upstream` under `[propext, Classical.choice, Quot.sound]`).
+   - Proves bidirectional equivalence with Mathlib `RiemannHypothesis` (`GRHLeanBridge.lean`, `16` theorems), verifies all `221` checked-out `New/` + Root modules of `grh-compact` (`794` total, DAG depth `30`, `2,622` decls, `0` bypasses, `3,456/3,456` `riemann-rev` SHA-256 parity; live Edition `40`, human refereeing pending) alongside `AlpogeEndgameBlueprint.lean` (`13` checks), mounts `Statements.lean` read-only via `UpstreamDirectLink.lean` (`11` theorems, `4/4` `rfl`, `5/5` `Main.lean` signatures), and archives the completed 794-module (`9,841`-job) + 19-module (`297`-check snapshot; `300` current checks) full cross-package replay (`results/f1_upstream_grh_full_replay.json`, `41.48 GiB` peak RAM on `50.99 GiB` AMD EPYC 7B12, discharging `full_riemannHypothesis_from_upstream` and `full_hilbert_polya_suite_from_upstream` under `[propext, Classical.choice, Quot.sound]`).
 
 ---
 

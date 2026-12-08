@@ -107,6 +107,9 @@ foundational axioms `[propext, Classical.choice, Quot.sound]`, with zero `sorryA
 #print axioms HilbertPolya.ParityCombExpansion.parity_involution_projections_split
 #print axioms HilbertPolya.ParityCombExpansion.operator_parity_comb_expansion_limits
 #print axioms HilbertPolya.ParityCombExpansion.parity_comb_blocks_definite_of_contraction
+#print axioms HilbertPolya.ParityCombExpansion.quadratic_form_parity_comb_blocks_definite
+#print axioms HilbertPolya.ParityCombExpansion.involution_sub_compact_mode_opNorm_lower_bound
+#print axioms HilbertPolya.ParityCombExpansion.no_uniform_opNorm_quadratic_expansion_of_compact_modes
 
 #print axioms HilbertPolya.GlobalInfiniteHorizon.riemannZeta_ne_zero_of_half_lt_re_of_rh
 #print axioms HilbertPolya.GlobalInfiniteHorizon.completedRiemannZeta_ne_zero_of_half_lt_re_of_rh

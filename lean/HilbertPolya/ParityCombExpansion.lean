@@ -13,7 +13,7 @@ formal verification of the fixed-`a` operator asymptotic expansion as `ω → 0�
 
 together with the forced parity-block definiteness `K_{++} ≤ 0 ≤ K_{--}` implied by `‖H_{ω,a}‖ ≤ 1`.
 
-## Main Results (11 Theorems)
+## Main Results (14 Theorems)
 1. **Quadratic-Order Arithmetic Emergence of `Λ(n)`:**
    - `cOmega_one`: Exact `c_ω(1) = 1` unit weight generating the identity/parity term `R_L`.
    - `cOmega_prime_eq_two_sinh`: Exact `c_ω(p) = 2 * sinh(ω * log p)` identity for primes.
@@ -23,9 +23,11 @@ together with the forced parity-block definiteness `K_{++} ≤ 0 ≤ K_{--}` imp
    - `ibp_hankel_entry_decomp`: Converts `∫₀^{2L} κ(s) C_{jk}(s) ds` to `-∫₀^{2L} K^{⟨1⟩}(s) C'_{jk}(s) ds`.
    - `ibp_zero_order_eq_parity_reflection`: Proves the zeroth-order term equals `[R_L]_{jk} = (-1)^k δ_{jk}`.
    - `ibp_matrix_element_parity_comb_O_omega_sq`: Proves `|H_{ω,a,jk} - ([R_L]_{jk} + 2 ω [K_1]_{jk})| ≤ C ω²`.
-3. **Hilbert-Space Operator Asymptotics & Parity Block Definiteness:**
-   - `parity_involution_projections_split` & `operator_parity_comb_expansion_limits`: Splits `R_L = P_+ - P_-`, proves `H_ω - R_L - 2ω K_1 =O[𝓝[>] 0] (fun ω => ω²)`, `H_ω → R_L`, and `(2ω)⁻¹ (H_ω - R_L) → K_1`.
-   - `parity_comb_blocks_definite_of_contraction`: Contraction `‖H_ω‖ ≤ 1` forces `K_{++} ≤ 0 ≤ K_{--}`.
+3. **Finite-Dimensional Galerkin Asymptotics, Pointwise Quadratic-Form Definiteness, and Infinite-Dimensional Calkin Obstruction:**
+   - `parity_involution_projections_split` & `operator_parity_comb_expansion_limits`: Splits `R_L = P_+ - P_-`, proves `H_ω - R_L - 2ω K_1 =O[𝓝[>] 0] (fun ω => ω²)`, `H_ω → R_L`, and `(2ω)⁻¹ (H_ω - R_L) → K_1` on any fixed finite-dimensional `R_L`-invariant Galerkin subspace `E_M`.
+   - `parity_comb_blocks_definite_of_contraction`: Contraction `‖H_ω‖ ≤ 1` forces `K_{++} ≤ 0 ≤ K_{--}` from uniform finite-dimensional bounds.
+   - `quadratic_form_parity_comb_blocks_definite`: Derives `K_{++} ≤ 0 ≤ K_{--}` on any parity vector `v` from the pointwise quadratic-form remainder `O_v(ω²)` alone (valid on dense `H^1` cores without false uniform operator-norm assumptions).
+   - `involution_sub_compact_mode_opNorm_lower_bound` & `no_uniform_opNorm_quadratic_expansion_of_compact_modes`: Formalizes the infinite-dimensional Calkin/high-frequency obstruction showing `1 - 2ω ‖K_1‖ ≤ ‖H_ω - (R_L + 2ω K_1)‖`, ruling out uniform operator-norm `O(ω²)` convergence whenever `H_ω(u_m) → 0` on unit modes `‖R_L u_m‖ = 1`.
 -/
 
 set_option autoImplicit false
@@ -677,6 +679,184 @@ theorem parity_comb_blocks_definite_of_contraction (H : ℝ → E →L[ℂ] E) (
         hc.continuousWithinAt
       simpa using h0.tendsto
     exact le_of_tendsto_of_tendsto h_lim tendsto_const_nhds h_ev
+
+/--
+**Pointwise Quadratic-Form Definiteness (`K_{++} ≤ 0 ≤ K_{--}`):**
+On an infinite-dimensional Hilbert space (where uniform operator-norm convergence `H_ω → R_L`
+fails), pointwise contraction `‖H_ω v‖ ≤ ‖v‖` together with a vector-dependent quadratic-form
+remainder `|(⟪(H_ω - R_L - 2ω K_1) v, v⟫_ℂ).re| ≤ C_v ω²` on a dense invariant core (such as
+`H^1(-L, L)`) already suffices to prove `Re ⟪K_1 v, v⟫ ≤ 0` on even eigenvectors and
+`0 ≤ Re ⟪K_1 v, v⟫` on odd eigenvectors.
+-/
+theorem quadratic_form_parity_comb_blocks_definite
+    (H : ℝ → E →L[ℂ] E) (R_L K_1 : E →L[ℂ] E) {ω₀ : ℝ} (hω₀ : 0 < ω₀) (v : E)
+    (hContr : ∀ ω ∈ Set.Ioc (0 : ℝ) ω₀, ‖H ω v‖ ≤ ‖v‖)
+    (hQuad : ∃ C_v : ℝ, 0 ≤ C_v ∧ ∀ ω ∈ Set.Ioc (0 : ℝ) ω₀,
+      |(⟪(H ω - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)) v, v⟫_ℂ).re| ≤ C_v * ω ^ 2) :
+    (R_L v = v → (⟪K_1 v, v⟫_ℂ).re ≤ 0) ∧
+      (R_L v = -v → 0 ≤ (⟪K_1 v, v⟫_ℂ).re) := by
+  obtain ⟨C_v, _hCv, hBound⟩ := hQuad
+  have hIoc_mem : Set.Ioc (0 : ℝ) ω₀ ∈ 𝓝[>] (0 : ℝ) := Ioc_mem_nhdsGT hω₀
+  constructor
+  · intro hv
+    have h_ev : ∀ᶠ ω in 𝓝[>] (0 : ℝ), (⟪K_1 v, v⟫_ℂ).re ≤ (C_v / 2) * ω := by
+      refine Filter.eventually_of_mem hIoc_mem fun ω hω => ?_
+      have hHle : (⟪H ω v, v⟫_ℂ).re ≤ ‖v‖ ^ 2 := by
+        calc
+          (⟪H ω v, v⟫_ℂ).re ≤ |(⟪H ω v, v⟫_ℂ).re| := le_abs_self _
+          _ ≤ ‖⟪H ω v, v⟫_ℂ‖ := Complex.abs_re_le_norm _
+          _ ≤ ‖H ω v‖ * ‖v‖ := norm_inner_le_norm _ _
+          _ ≤ ‖v‖ * ‖v‖ := mul_le_mul_of_nonneg_right (hContr ω hω) (norm_nonneg v)
+          _ = ‖v‖ ^ 2 := by ring
+      have hsplit :
+          H ω v = R_L v + ((2 * ω : ℝ) : ℂ) • K_1 v +
+            (H ω - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)) v := by
+        simp only [sub_apply, add_apply, smul_apply]
+        abel
+      have hin :
+          (⟪H ω v, v⟫_ℂ).re =
+            ‖v‖ ^ 2 + (2 * ω) * (⟪K_1 v, v⟫_ℂ).re +
+              (⟪(H ω - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)) v, v⟫_ℂ).re := by
+        conv_lhs => rw [hsplit, hv, inner_add_left, inner_add_left, Complex.add_re, Complex.add_re]
+        have hself : (⟪v, v⟫_ℂ).re = ‖v‖ ^ 2 := by
+          simpa using inner_self_eq_norm_sq (𝕜 := ℂ) v
+        have hsm : (⟪((2 * ω : ℝ) : ℂ) • K_1 v, v⟫_ℂ).re = (2 * ω) * (⟪K_1 v, v⟫_ℂ).re := by
+          rw [inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul]
+        rw [hself, hsm]
+      have hrem_lo := (abs_le.mp (hBound ω hω)).1
+      have h2ω_le : (2 * ω) * (⟪K_1 v, v⟫_ℂ).re ≤ C_v * ω ^ 2 := by linarith
+      have hpos_2ω : 0 < 2 * ω := by linarith [hω.1]
+      exact le_of_mul_le_mul_left
+        (by linarith [show 2 * ω * (C_v / 2 * ω) = C_v * ω ^ 2 by ring])
+        hpos_2ω
+    have h_lim : Tendsto (fun ω : ℝ => (C_v / 2) * ω) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+      have hc : Continuous (fun ω : ℝ => (C_v / 2) * ω) := continuous_const.mul continuous_id
+      have h0 : ContinuousWithinAt (fun ω : ℝ => (C_v / 2) * ω) (Set.Ioi 0) 0 :=
+        hc.continuousWithinAt
+      simpa using h0.tendsto
+    exact le_of_tendsto_of_tendsto tendsto_const_nhds h_lim h_ev
+  · intro hv
+    have h_ev : ∀ᶠ ω in 𝓝[>] (0 : ℝ), -((C_v / 2) * ω) ≤ (⟪K_1 v, v⟫_ℂ).re := by
+      refine Filter.eventually_of_mem hIoc_mem fun ω hω => ?_
+      have hHge : -‖v‖ ^ 2 ≤ (⟪H ω v, v⟫_ℂ).re := by
+        have habs : |(⟪H ω v, v⟫_ℂ).re| ≤ ‖v‖ ^ 2 := by
+          calc
+            |(⟪H ω v, v⟫_ℂ).re| ≤ ‖⟪H ω v, v⟫_ℂ‖ := Complex.abs_re_le_norm _
+            _ ≤ ‖H ω v‖ * ‖v‖ := norm_inner_le_norm _ _
+            _ ≤ ‖v‖ * ‖v‖ := mul_le_mul_of_nonneg_right (hContr ω hω) (norm_nonneg v)
+            _ = ‖v‖ ^ 2 := by ring
+        linarith [(abs_le.mp habs).1]
+      have hsplit :
+          H ω v = R_L v + ((2 * ω : ℝ) : ℂ) • K_1 v +
+            (H ω - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)) v := by
+        simp only [sub_apply, add_apply, smul_apply]
+        abel
+      have hin :
+          (⟪H ω v, v⟫_ℂ).re =
+            -‖v‖ ^ 2 + (2 * ω) * (⟪K_1 v, v⟫_ℂ).re +
+              (⟪(H ω - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)) v, v⟫_ℂ).re := by
+        conv_lhs => rw [hsplit, hv, inner_add_left, inner_add_left, Complex.add_re, Complex.add_re]
+        have hself : (⟪-v, v⟫_ℂ).re = -‖v‖ ^ 2 := by
+          rw [inner_neg_left, Complex.neg_re]
+          simpa using congrArg Neg.neg (inner_self_eq_norm_sq (𝕜 := ℂ) v)
+        have hsm : (⟪((2 * ω : ℝ) : ℂ) • K_1 v, v⟫_ℂ).re = (2 * ω) * (⟪K_1 v, v⟫_ℂ).re := by
+          rw [inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul]
+        rw [hself, hsm]
+      have hrem_hi := (abs_le.mp (hBound ω hω)).2
+      have h2ω_ge : -(C_v * ω ^ 2) ≤ (2 * ω) * (⟪K_1 v, v⟫_ℂ).re := by linarith
+      have hpos_2ω : 0 < 2 * ω := by linarith [hω.1]
+      exact le_of_mul_le_mul_left
+        (by linarith [show 2 * ω * (-((C_v / 2) * ω)) = -(C_v * ω ^ 2) by ring])
+        hpos_2ω
+    have h_lim : Tendsto (fun ω : ℝ => -((C_v / 2) * ω)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+      have hc : Continuous (fun ω : ℝ => -((C_v / 2) * ω)) :=
+        (continuous_const.mul continuous_id).neg
+      have h0 : ContinuousWithinAt (fun ω : ℝ => -((C_v / 2) * ω)) (Set.Ioi 0) 0 :=
+        hc.continuousWithinAt
+      simpa using h0.tendsto
+    exact le_of_tendsto_of_tendsto h_lim tendsto_const_nhds h_ev
+
+/--
+**Infinite-Dimensional Calkin / High-Frequency Norm Obstruction:**
+Whenever `H` maps an infinite sequence of unit vectors `u m` (on which the reflection `R_L` acts
+isometrically, `‖R_L (u m)‖ = 1`) to zero in norm (`‖H (u m)‖ → 0`, as holds for every compact
+integral operator on `L^2(-L, L)` by Riemann–Lebesgue decay), the operator-norm distance obeys
+`1 ≤ ‖H - R_L‖` and `1 - 2ω ‖K_1‖ ≤ ‖H - (R_L + 2ω K_1)‖`.
+-/
+theorem involution_sub_compact_mode_opNorm_lower_bound
+    (H R_L K_1 : E →L[ℂ] E) {ω : ℝ} (hω : 0 ≤ ω)
+    (u : ℕ → E) (hUnit : ∀ m : ℕ, ‖u m‖ = 1) (hEigen : ∀ m : ℕ, ‖R_L (u m)‖ = 1)
+    (hCompact : Tendsto (fun m : ℕ => ‖H (u m)‖) atTop (𝓝 0)) :
+    1 ≤ ‖H - R_L‖ ∧
+      1 - (2 * ω) * ‖K_1‖ ≤ ‖H - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)‖ := by
+  have hLower_m : ∀ m : ℕ, 1 - ‖H (u m)‖ ≤ ‖H - R_L‖ := by
+    intro m
+    have h_tri : ‖R_L (u m)‖ ≤ ‖H (u m)‖ + ‖(H - R_L) (u m)‖ := by
+      have h_eq : R_L (u m) = H (u m) - (H - R_L) (u m) := by
+        simp only [ContinuousLinearMap.sub_apply]
+        abel
+      calc
+        ‖R_L (u m)‖ = ‖H (u m) - (H - R_L) (u m)‖ := by rw [h_eq]
+        _ ≤ ‖H (u m)‖ + ‖(H - R_L) (u m)‖ := norm_sub_le _ _
+    have h_op : ‖(H - R_L) (u m)‖ ≤ ‖H - R_L‖ := by
+      calc
+        ‖(H - R_L) (u m)‖ ≤ ‖H - R_L‖ * ‖u m‖ := (H - R_L).le_opNorm (u m)
+        _ = ‖H - R_L‖ := by rw [hUnit m, mul_one]
+    linarith [hEigen m]
+  have hDist : 1 ≤ ‖H - R_L‖ := by
+    have h_tend : Tendsto (fun m : ℕ => 1 - ‖H (u m)‖) atTop (𝓝 (1 - 0)) :=
+      tendsto_const_nhds.sub hCompact
+    rw [sub_zero] at h_tend
+    exact le_of_tendsto_of_tendsto h_tend tendsto_const_nhds (Eventually.of_forall hLower_m)
+  have hSplit :
+      H - R_L = (H - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)) + ((2 * ω : ℝ) : ℂ) • K_1 := by
+    abel
+  have hKnorm : ‖((2 * ω : ℝ) : ℂ) • K_1‖ = (2 * ω) * ‖K_1‖ := by
+    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+  have hTri_op : ‖H - R_L‖ ≤ ‖H - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)‖ + (2 * ω) * ‖K_1‖ := by
+    calc
+      ‖H - R_L‖ = ‖(H - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)) + ((2 * ω : ℝ) : ℂ) • K_1‖ := by
+        rw [hSplit]
+      _ ≤ ‖H - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)‖ + ‖((2 * ω : ℝ) : ℂ) • K_1‖ :=
+        norm_add_le _ _
+      _ = ‖H - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)‖ + (2 * ω) * ‖K_1‖ := by rw [hKnorm]
+  exact ⟨hDist, by linarith⟩
+
+/--
+**No-Go for Uniform Infinite-Dimensional Operator-Norm `O(ω²)` Expansion:**
+If each `H ω` annihilates a high-frequency unit mode sequence `u m` with `‖R_L (u m)‖ = 1`, then
+no finite constant `C₂` can satisfy the uniform operator-norm bound
+`‖H ω - (R_L + 2ω K_1)‖ ≤ C₂ ω²` on `(0, ω₀]`. Hence on infinite-dimensional `L^2(-L, L)`,
+the expansion `H_{ω,a} = R_L + 2ω K_1 + O(ω²)` holds in SOT / `H^1` quadratic forms (and on
+every fixed finite-dimensional Galerkin projection `E_M`), never in full-space operator norm.
+-/
+theorem no_uniform_opNorm_quadratic_expansion_of_compact_modes
+    (H : ℝ → E →L[ℂ] E) (R_L K_1 : E →L[ℂ] E) {ω₀ : ℝ} (hω₀ : 0 < ω₀)
+    (u : ℕ → E) (hUnit : ∀ m : ℕ, ‖u m‖ = 1) (hEigen : ∀ m : ℕ, ‖R_L (u m)‖ = 1)
+    (hCompact : ∀ ω ∈ Set.Ioc (0 : ℝ) ω₀, Tendsto (fun m : ℕ => ‖H ω (u m)‖) atTop (𝓝 0)) :
+    ¬ ∃ C₂ : ℝ, ∀ ω ∈ Set.Ioc (0 : ℝ) ω₀,
+      ‖H ω - (R_L + ((2 * ω : ℝ) : ℂ) • K_1)‖ ≤ C₂ * ω ^ 2 := by
+  rintro ⟨C₂, hBound⟩
+  have hIoc_mem : Set.Ioc (0 : ℝ) ω₀ ∈ 𝓝[>] (0 : ℝ) := Ioc_mem_nhdsGT hω₀
+  have h_ev : ∀ᶠ ω in 𝓝[>] (0 : ℝ), 1 - (2 * ω) * ‖K_1‖ ≤ C₂ * ω ^ 2 := by
+    refine Filter.eventually_of_mem hIoc_mem fun ω hω => ?_
+    have hLow :=
+      (involution_sub_compact_mode_opNorm_lower_bound (H ω) R_L K_1 hω.1.le u hUnit hEigen
+        (hCompact ω hω)).2
+    exact hLow.trans (hBound ω hω)
+  have h_lhs : Tendsto (fun ω : ℝ => 1 - (2 * ω) * ‖K_1‖) (𝓝[>] (0 : ℝ)) (𝓝 1) := by
+    have hc : Continuous (fun ω : ℝ => 1 - (2 * ω) * ‖K_1‖) :=
+      continuous_const.sub ((continuous_const.mul continuous_id).mul continuous_const)
+    have h0 : ContinuousWithinAt (fun ω : ℝ => 1 - (2 * ω) * ‖K_1‖) (Set.Ioi 0) 0 :=
+      hc.continuousWithinAt
+    simpa using h0.tendsto
+  have h_rhs : Tendsto (fun ω : ℝ => C₂ * ω ^ 2) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    have hc : Continuous (fun ω : ℝ => C₂ * ω ^ 2) :=
+      continuous_const.mul (continuous_id.pow 2)
+    have h0 : ContinuousWithinAt (fun ω : ℝ => C₂ * ω ^ 2) (Set.Ioi 0) 0 := hc.continuousWithinAt
+    simpa using h0.tendsto
+  have h10 : (1 : ℝ) ≤ 0 := le_of_tendsto_of_tendsto h_lhs h_rhs h_ev
+  linarith
 
 end OperatorCombExpansion
 
