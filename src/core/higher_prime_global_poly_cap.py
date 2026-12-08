@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import bisect
 from contextlib import contextmanager
+import ctypes
 from dataclasses import asdict, dataclass
 import gc
 import json
@@ -2040,10 +2041,28 @@ def _hankel_perron_op_norm_ub(h_vec: np.ndarray, nc: int) -> float:
     return math.nextafter(worst, math.inf)
 
 
+def _verify_ieee754_rounding_env() -> None:
+    """Verify IEEE-754 round-to-nearest (FE_TONEAREST == 0) and active gradual subnormals (FTZ == 0)."""
+    with np.errstate(under="ignore"):
+        sub32 = float(np.float32(2.0 ** -126) * np.float32(0.5))
+        sub64 = float(np.float64(2.0 ** -1022) * np.float64(0.5))
+    if not (sub32 > 0.0 and sub64 > 0.0):
+        raise RuntimeError("IEEE-754 gradual underflow disabled (FTZ/DAZ flush-to-zero detected)")
+    try:
+        rnd = ctypes.CDLL("libm.so.6").fegetround()
+    except OSError:
+        rnd = 0
+    if rnd != 0:
+        raise RuntimeError(f"Non-standard FPU rounding mode detected (fegetround={rnd} != FE_TONEAREST=0)")
+
+
 def _op_norm_higham_memlean(S: np.ndarray) -> float:
     """Memory-lean Higham Cholesky upper bound on ||S||_2 via Lanczos estimate + in-place overwrite Cholesky."""
+    _verify_ieee754_rounding_env()
     n = S.shape[0]
     u = 2.0 ** -53
+    tiny = float(np.finfo(float).tiny)
+    min_piv = 16.0 * math.sqrt(tiny)
     gn1 = ((n + 1) * u) / (1.0 - (n + 1) * u)
     rng = np.random.default_rng(12345)
     v = rng.standard_normal(n)
@@ -2090,9 +2109,14 @@ def _op_norm_higham_memlean(S: np.ndarray) -> float:
             if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
                 ok = False
                 break
+            if float(np.min(np.diagonal(L))) < min_piv:
+                ok = False
+                break
             np.abs(L, out=L)
+            l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
             row_sums = L @ (L.T @ np.ones(n, dtype=float))
-            err = gn1 * (1.0 + 4.0 * n * u) * float(np.max(row_sums))
+            err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
+            err = gn1 * (1.0 + 4.0 * n * u) * float(np.max(row_sums)) + err_uflow
             if err > max_err:
                 max_err = err
             del row_sums
@@ -2385,6 +2409,7 @@ def _op_norm_higham_single_buf(
     (with certified float32->float64 Frobenius conversion + Wilkinson Cholesky error bounds)
     to keep peak RSS strictly bounded.
     """
+    _verify_ieee754_rounding_env()
     nc = (blocks_mid.shape[0] + 1) // 2
     d = blocks_mid.shape[1]
     n = nc * d
@@ -2462,6 +2487,8 @@ def _op_norm_higham_single_buf(
         return fsq
 
     buf_dtype = np.float32 if use_f32 else float
+    tiny = float(np.finfo(buf_dtype).tiny)
+    min_piv = 16.0 * math.sqrt(tiny)
     B = np.empty((n, n), dtype=buf_dtype)
     conv_err = 0.0
     first = True
@@ -2486,9 +2513,14 @@ def _op_norm_higham_single_buf(
             if not all(bool(np.all(np.isfinite(L[r0 : r0 + 256]))) for r0 in range(0, n, 256)):
                 ok = False
                 break
+            if float(np.min(np.diagonal(L))) < min_piv:
+                ok = False
+                break
             np.abs(L, out=L)
+            l_max = max(float(np.max(L[r0 : r0 + 256])) for r0 in range(0, n, 256))
             row_sums = L @ (L.T @ ones_vec)
-            err = gn1 * (1.0 + (8.0 if use_f32 else 4.0) * n * u) * float(np.max(row_sums))
+            err_uflow = 2.0 * n * (n + 1) * tiny * (1.0 + l_max)
+            err = gn1 * (1.0 + (8.0 if use_f32 else 4.0) * n * u) * float(np.max(row_sums)) + err_uflow
             if err > max_err:
                 max_err = err
             del row_sums

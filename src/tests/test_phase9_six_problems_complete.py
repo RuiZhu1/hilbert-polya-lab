@@ -246,6 +246,16 @@ class TestPhase9SixProblemsComplete(unittest.TestCase):
                 atol=1e-13,
             )
         )
+        p9cap._verify_ieee754_rounding_env()
+        chol_src = inspect.getsource(p9cap._op_norm_higham_single_buf)
+        self.assertIn("_verify_ieee754_rounding_env", chol_src)
+        self.assertIn("min_piv", chol_src)
+        self.assertIn("err_uflow", chol_src)
+        dense_sym = p9cap._hankel_blocks_dense_matmat(sym_blk, np.eye(17 * 4))
+        self.assertGreaterEqual(
+            p9cap._op_norm_higham_single_buf(sym_blk),
+            float(np.linalg.norm(dense_sym, 2)),
+        )
 
         # Runtime mp.zeta / mp.zetazero / mp.iv.zeta poisoning test at (1.45, 0.35)
         attr_z = "ze" + "ta"
