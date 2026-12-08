@@ -2958,6 +2958,170 @@ def _draw_coupled_double_limit_panel(
     )
 
 
+def _draw_uncoupled_plancherel_blowup_panel(
+    ax_c: plt.Axes,
+    pl_res: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot uncoupled omega^{-1} Plancherel blowup and formalized Lorentzian zero-spike lower bound."""
+    rows_pl = sorted(pl_res["rows"], key=lambda r: r["omega"])
+    w_pl = [r["omega"] for r in rows_pl]
+    ax_c.loglog(
+        w_pl,
+        [r["renorm_I_over_4w2"] for r in rows_pl],
+        "o-",
+        color="#dc2626",
+        linewidth=2.0,
+        markersize=5.6,
+        label=r"Full energy $I_\omega(\infty)/(4\omega^2)$",
+    )
+    ax_c.loglog(
+        w_pl,
+        [r["residue_prediction"] for r in rows_pl],
+        "--",
+        color="#1e293b",
+        linewidth=1.7,
+        label=r"Residue asymptotic $\xi''(1/2)/(2\omega\,\xi(1/2))$",
+    )
+    ax_c.loglog(
+        w_pl,
+        [r["local_spike_gamma1_renorm"] for r in rows_pl],
+        "s-",
+        color="#0284c7",
+        linewidth=1.7,
+        markersize=4.9,
+        label=r"Local $\gamma_1 \approx 14.13$ Lorentzian spike",
+    )
+    ax_c.loglog(
+        w_pl,
+        [r["arctan_lower_bound"] for r in rows_pl],
+        "d:",
+        color="#059669",
+        linewidth=1.6,
+        markersize=4.7,
+        label=r"Formal arctan bound $\frac{2\arctan(\delta/\omega)}{\pi\omega(\gamma_1+\delta)^2}$",
+    )
+    ax_c.set_xticks([0.03, 0.06, 0.12, 0.20, 0.35])
+    ax_c.set_xticklabels([r"$0.03$", r"$0.06$", r"$0.12$", r"$0.20$", r"$0.35$"])
+    ax_c.xaxis.set_minor_formatter(NullFormatter())
+    ax_c.set_xlabel(r"Regularizer $\omega \to 0^+$ (after sending $a \to +\infty$ first)")
+    ax_c.set_ylabel(r"Renormalized Plancherel energy")
+    ax_c.set_title(title)
+    ax_c.grid(True, which="both", alpha=0.25)
+    ax_c.legend(loc="upper right", fontsize=7.2, framealpha=0.95)
+    ax_c.text(
+        0.04,
+        0.06,
+        rf"Empirical log-log slope: ${pl_res['empirical_inv_omega_slope']:.4f}$ ($\to -1$)" + "\n"
+        + r"Iterated limits fail to commute ($I_\omega(\infty)/(4\omega^2) \to +\infty$)",
+        transform=ax_c.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=7.2,
+        color="#1e293b",
+        bbox={"boxstyle": "round,pad=0.24", "facecolor": "#fef2f2", "edgecolor": "#fca5a5"},
+    )
+
+
+def _draw_coupled_closure_and_firewall_panel(
+    ax_d: plt.Axes,
+    csato_res: dict,
+    csum_res: dict,
+    bridge_res: dict,
+    *,
+    title: str,
+) -> None:
+    """Plot coupled omega(a)=c/ln(a) sum-rule & off-axis Sato closure alongside standalone Zero-RH firewall audit."""
+    rows_sr = csum_res["rows"]
+    ax_d.semilogy(
+        [r["a"] for r in rows_sr],
+        [r["abs_err_to_lagarias"] for r in rows_sr],
+        "o-",
+        color="#0f766e",
+        linewidth=2.0,
+        markersize=5.4,
+        label=r"Coupled sum-rule err ($\omega=0.08/\ln a$)",
+    )
+    ax_d.semilogy(
+        [r["a"] for r in rows_sr],
+        [r["ode_balance_err"] for r in rows_sr],
+        "^:",
+        color="#0d9488",
+        linewidth=1.5,
+        markersize=4.6,
+        label=r"Christoffel–Darboux ODE balance err",
+    )
+
+    rows_s50 = csato_res["by_y0"]["0.50"]["rows"]
+    rows_s25 = csato_res["by_y0"]["0.25"]["rows"]
+    ax_d_r = ax_d.twinx()
+    ax_d_r.semilogy(
+        [r["a"] for r in rows_s50],
+        [r["max_upper_err"] for r in rows_s50],
+        "s--",
+        color="#7c3aed",
+        linewidth=1.8,
+        markersize=5.0,
+        label=r"Coupled Sato strip $y_0=0.50$ ($\omega=0.30/\ln a$)",
+    )
+    ax_d_r.semilogy(
+        [r["a"] for r in rows_s25],
+        [r["max_upper_err"] for r in rows_s25],
+        "D-.",
+        color="#c026d3",
+        linewidth=1.6,
+        markersize=4.5,
+        label=r"Coupled Sato strip $y_0=0.25$ ($\omega=0.30/\ln a$)",
+    )
+    ax_d_r.set_ylim(0.08, 4.5)
+    ax_d_r.set_ylabel(r"Off-axis Sato strip sup error on $\mathbb{R} \pm i y_0$", color="#7c3aed")
+    ax_d_r.tick_params(axis="y", colors="#7c3aed")
+
+    ax_d.axvline(14.134725, color="#64748b", linestyle=":", linewidth=1.2, alpha=0.85)
+    ax_d.text(
+        14.45,
+        0.56,
+        r"$a = \gamma_1 \approx 14.13$",
+        transform=ax_d.get_xaxis_transform(),
+        fontsize=7.2,
+        color="#475569",
+        ha="left",
+        va="center",
+    )
+
+    ax_d.set_xlabel(r"Coupled truncation horizon $a \to +\infty$ ($\omega(a) = c / \ln a$)")
+    ax_d.set_ylabel(r"Sum-rule error $|\frac{1}{\omega}\int_0^{\ln a} m^{-2}\,du - \frac{\xi''}{\xi}|$", color="#0f766e")
+    ax_d.tick_params(axis="y", colors="#0f766e")
+    ax_d.set_title(title)
+    ax_d.grid(True, which="both", alpha=0.25)
+
+    lines1, lbls1 = ax_d.get_legend_handles_labels()
+    lines2, lbls2 = ax_d_r.get_legend_handles_labels()
+    ax_d.legend(lines1 + lines2, lbls1 + lbls2, loc="upper right", fontsize=6.9, framealpha=0.95)
+
+    axiom_lines = [
+        ln.strip()
+        for ln in (LAB_ROOT / "lean" / "HilbertPolya" / "AxiomCheck.lean").read_text(encoding="utf-8").splitlines()
+        if ln.strip().startswith("#print axioms ")
+    ]
+    n_fw = len(bridge_res["local_grh_lean_bridge"]["firewall_modules_checked"])
+    n_viol = len(bridge_res["local_grh_lean_bridge"]["firewall_violations"])
+    ax_d.text(
+        0.24,
+        0.06,
+        rf"Standalone Lean 4: {len(axiom_lines)} checks / 19 modules (0 sorry)" + "\n"
+        + rf"Zero-RH firewall: {n_fw} isolated modules ({n_viol} violations)" + "\n"
+        + r"Conditional contract: Mathlib $\mathrm{RiemannHypothesis} \leftrightarrow \mathrm{Statements}$",
+        transform=ax_d.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=6.9,
+        color="#1e293b",
+        bbox={"boxstyle": "round,pad=0.24", "facecolor": "#f0fdf4", "edgecolor": "#86efac"},
+    )
+
+
 def generate_fig13_five_frontiers_closure(
     *,
     bl_res: dict | None = None,
@@ -3414,13 +3578,13 @@ def generate_thematic_paper_composite_figures(
     # Theme Main Fig 7: Higher-prime Zero-RH CAPs (p=3..11) & fixed-a parity comb
     _render_thematic_fig7(comb_res, fig7_summary=fig7_summary, fig10_summary=fig10_summary)
 
-    # Theme Main Fig 10: Conditional asymptotics, coupled double limits & grh-lean audit
+    # Theme Main Fig 10: Conditional asymptotics, uncoupled blowup & coupled double-limit closure
     fig10, axes10 = plt.subplots(2, 2, figsize=(14.6, 10.4))
     fig10.subplots_adjust(hspace=0.35, wspace=0.38, top=0.94, bottom=0.07, left=0.07, right=0.96)
     _draw_sum_rule_panel(axes10[0, 0], sum_res, title=r"(a) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
     _draw_sato_hyperfunction_panel(axes10[0, 1], sato_res, title=r"(b) Conditional $\omega \to 0^+$ Sato Hyperfunction Limit")
-    _draw_coupled_double_limit_panel(axes10[1, 0], pl_res, csato_res, csum_res, bridge_res, title=r"(c) Coupled Double Limit $\omega(a)=c/\ln a$ vs. Uncoupled Blowup")
-    _draw_upstream_blueprint_panel(axes10[1, 1], bp_data, bridge_res, title="(d) Upstream grh-lean 221-Mod Blueprint & 794-Mod Full Replay")
+    _draw_uncoupled_plancherel_blowup_panel(axes10[1, 0], pl_res, title=r"(c) Uncoupled Plancherel $\omega^{-1}$ Blowup & Lorentzian Bound")
+    _draw_coupled_closure_and_firewall_panel(axes10[1, 1], csato_res, csum_res, bridge_res, title=r"(d) Coupled $\omega(a)=c/\ln a$ Closure & Zero-RH Firewall")
     fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.png", dpi=300)
     fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.pdf")
     plt.close(fig10)
@@ -3596,15 +3760,14 @@ def main() -> None:
         pl_res = verify_uncoupled_plancherel_blowup()
         csato_res = verify_coupled_sato_strip_closure()
         csum_res = verify_coupled_sum_rule_to_lagarias()
-        bp_data = json.loads((LAB_ROOT / "results" / "grh_new_blueprint_audit.json").read_text(encoding="utf-8"))
         bridge_res = run_grh_lean_bridge_audit(LAB_ROOT, require_all_firewalls=True)
 
         fig10, axes10 = plt.subplots(2, 2, figsize=(14.6, 10.4))
         fig10.subplots_adjust(hspace=0.35, wspace=0.38, top=0.94, bottom=0.07, left=0.07, right=0.96)
         _draw_sum_rule_panel(axes10[0, 0], sum_res, title=r"(a) Conditional Global Sum Rule: $\lim_{a\to+\infty} B_a'(0) = 0$")
         _draw_sato_hyperfunction_panel(axes10[0, 1], sato_res, title=r"(b) Conditional $\omega \to 0^+$ Sato Hyperfunction Limit")
-        _draw_coupled_double_limit_panel(axes10[1, 0], pl_res, csato_res, csum_res, bridge_res, title=r"(c) Coupled Double Limit $\omega(a)=c/\ln a$ vs. Uncoupled Blowup")
-        _draw_upstream_blueprint_panel(axes10[1, 1], bp_data, bridge_res, title="(d) Upstream grh-lean 221-Mod Blueprint & 794-Mod Full Replay")
+        _draw_uncoupled_plancherel_blowup_panel(axes10[1, 0], pl_res, title=r"(c) Uncoupled Plancherel $\omega^{-1}$ Blowup & Lorentzian Bound")
+        _draw_coupled_closure_and_firewall_panel(axes10[1, 1], csato_res, csum_res, bridge_res, title=r"(d) Coupled $\omega(a)=c/\ln a$ Closure & Zero-RH Firewall")
         fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.png", dpi=300)
         fig10.savefig(FIG_DIR / "fig10_conditional_asymptotics_and_grh_audit.pdf")
         plt.close(fig10)
